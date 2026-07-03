@@ -3,6 +3,7 @@
 import { promises as fs } from "fs";
 import { join } from "path";
 import type { App } from "@/static/MockData";
+import { validateUrlString } from "@/lib/validate";
 
 const DATA_PATH = join(process.cwd(), "src", "app", "data", "apps.json");
 
@@ -41,8 +42,12 @@ export async function addApp(formData: FormData): Promise<{ success: boolean; er
     return { success: false, error: "Name is required" };
   }
 
-  if (!url || !/^https?:\/\/.+/.test(url)) {
-    return { success: false, error: "Valid URL starting with http:// or https:// is required" };
+  if (!url) {
+    return { success: false, error: "URL or host is required" };
+  }
+  const urlCheck = validateUrlString(url);
+  if (!urlCheck.ok) {
+    return { success: false, error: urlCheck.error };
   }
 
   if (!iconName || !PRESELECTED_ICONS.includes(iconName)) {
@@ -55,7 +60,7 @@ export async function addApp(formData: FormData): Promise<{ success: boolean; er
 
   const apps = await readApps();
   const maxPosition = apps.length > 0 ? Math.max(...apps.map(a => a.position)) : -1;
-  
+
   const newApp: App = {
     id: crypto.randomUUID(),
     name,
@@ -80,8 +85,12 @@ export async function updateApp(formData: FormData): Promise<{ success: boolean;
 
   if (!id) return { success: false, error: "ID is required" };
   if (!name || name.length < 1) return { success: false, error: "Name is required" };
-  if (!url || !/^https?:\/\/.+/.test(url)) {
-    return { success: false, error: "Valid URL starting with http:// or https:// is required" };
+  if (!url) {
+    return { success: false, error: "URL or host is required" };
+  }
+  const urlCheck = validateUrlString(url);
+  if (!urlCheck.ok) {
+    return { success: false, error: urlCheck.error };
   }
   if (!iconName || !PRESELECTED_ICONS.includes(iconName)) {
     return { success: false, error: "Invalid icon selection" };

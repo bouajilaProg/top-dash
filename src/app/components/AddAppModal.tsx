@@ -4,6 +4,7 @@ import { useState, useCallback, useEffect } from "react";
 import NiceModal, { useModal } from "@ebay/nice-modal-react";
 import { icons, X } from "lucide-react";
 import { addApp } from "../actions";
+import { validateTarget } from "@/lib/validate";
 
 const PRESELECTED_ICONS = [
   "Briefcase", "FileText", "Layers", "CircleUser", "LayoutDashboard",
@@ -39,6 +40,9 @@ export default NiceModal.create(({ onAdded }: { onAdded: () => void }) => {
 
   const fullUrl = protocol + domain;
 
+  const urlCheck = validateTarget(protocol, domain);
+  const submitDisabled = submitting || !name.trim() || !urlCheck.ok;
+
   const handleClose = useCallback(() => {
     modal.remove();
   }, [modal]);
@@ -53,6 +57,10 @@ export default NiceModal.create(({ onAdded }: { onAdded: () => void }) => {
 
   const handleSubmit = useCallback(async () => {
     setError("");
+    if (!urlCheck.ok) {
+      setError(urlCheck.error || "Invalid URL");
+      return;
+    }
     setSubmitting(true);
 
     const formData = new FormData();
@@ -74,7 +82,7 @@ export default NiceModal.create(({ onAdded }: { onAdded: () => void }) => {
     } finally {
       setSubmitting(false);
     }
-  }, [name, fullUrl, selectedIcon, selectedColor, onAdded, handleClose]);
+  }, [name, fullUrl, selectedIcon, selectedColor, urlCheck, onAdded, handleClose]);
 
   return (
     <div
@@ -144,10 +152,13 @@ export default NiceModal.create(({ onAdded }: { onAdded: () => void }) => {
                   type="text"
                   value={domain}
                   onChange={(e) => setDomain(e.target.value)}
-                  placeholder="example.com"
+                  placeholder="example.com or 192.168.1.1"
                   className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-1.5 text-sm text-neutral-900 outline-none transition-colors placeholder:text-neutral-400 focus:border-primary"
                 />
               </div>
+              {domain.trim() && !urlCheck.ok && (
+                <p className="mt-1.5 text-xs text-red-500">{urlCheck.error}</p>
+              )}
             </div>
 
             {/* Icon picker — vertical scroll area */}
@@ -204,7 +215,7 @@ export default NiceModal.create(({ onAdded }: { onAdded: () => void }) => {
           <button
             type="button"
             onClick={handleSubmit}
-            disabled={submitting || !name.trim() || !domain.trim()}
+            disabled={submitDisabled}
             className="rounded-lg bg-neutral-900 px-4 py-1.5 text-sm font-medium text-white shadow-sm transition-colors hover:bg-neutral-800 disabled:bg-neutral-200 disabled:text-neutral-400"
           >
             {submitting ? "Adding..." : "Add App"}
