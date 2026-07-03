@@ -146,21 +146,21 @@ export default NiceModal.create(({ app, onEdited }: { app: App; onEdited: () => 
             <div>
               <label className="mb-2 block text-sm font-medium text-neutral-700">Icon</label>
               <div className="grid grid-cols-5 gap-2 sm:grid-cols-6">
-                {PRESELECTED_ICONS.map((iconName) => (
-                  <button
-                    key={iconName}
-                    type="button"
-                    onClick={() => setSelectedIcon(iconName)}
-                    className={`flex h-10 items-center justify-center rounded-xl transition-all ${
-                      selectedIcon === iconName
-                        ? "bg-primary text-white ring-2 ring-primary"
-                        : "bg-neutral-100 text-neutral-500 hover:bg-neutral-200"
-                    }`}
-                    title={iconName}
-                  >
-                    <IconPreview name={iconName} />
-                  </button>
-                ))}
+                {PRESELECTED_ICONS.map((iconName) => {
+                  const selected = selectedIcon === iconName;
+                  return (
+                    <button
+                      key={iconName}
+                      type="button"
+                      onClick={() => setSelectedIcon(iconName)}
+                      className="flex h-10 items-center justify-center rounded-xl bg-neutral-100 text-neutral-500 transition-all hover:bg-neutral-200"
+                      style={selected ? { color: selectedColor, boxShadow: `0 0 0 2px ${selectedColor}` } : undefined}
+                      title={iconName}
+                    >
+                      <IconPreview name={iconName} />
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
