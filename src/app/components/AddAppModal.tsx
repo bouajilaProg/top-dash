@@ -197,7 +197,7 @@ export default NiceModal.create(({ onAdded }: { onAdded: () => void }) => {
             type="button"
             onClick={handleSubmit}
             disabled={submitting || !name.trim() || !domain.trim()}
-            className="rounded-lg bg-primary px-4 py-1.5 text-sm font-medium text-white transition-colors hover:bg-primary/90 disabled:opacity-50"
+            className="rounded-lg bg-neutral-900 px-4 py-1.5 text-sm font-medium text-white shadow-sm transition-colors hover:bg-neutral-800 disabled:bg-neutral-200 disabled:text-neutral-400"
           >
             {submitting ? "Adding..." : "Add App"}
           </button>
