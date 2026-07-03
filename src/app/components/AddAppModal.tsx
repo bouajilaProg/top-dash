@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import NiceModal, { useModal } from "@ebay/nice-modal-react";
 import { icons, X } from "lucide-react";
 import { addApp } from "../actions";
@@ -42,6 +42,14 @@ export default NiceModal.create(({ onAdded }: { onAdded: () => void }) => {
   const handleClose = useCallback(() => {
     modal.remove();
   }, [modal]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") handleClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [handleClose]);
 
   const handleSubmit = useCallback(async () => {
     setError("");

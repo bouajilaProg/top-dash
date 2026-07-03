@@ -1,12 +1,20 @@
 "use client";
 
-import { useCallback } from "react";
+import { useCallback, useEffect } from "react";
 import NiceModal, { useModal } from "@ebay/nice-modal-react";
 import { X } from "lucide-react";
 
 export default NiceModal.create(() => {
   const modal = useModal();
   const handleClose = useCallback(() => modal.remove(), [modal]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") handleClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [handleClose]);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4" onClick={handleClose}>
