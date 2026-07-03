@@ -5,6 +5,7 @@ import NiceModal, { useModal } from "@ebay/nice-modal-react";
 import { icons, X } from "lucide-react";
 import { updateApp } from "../actions";
 import type { App } from "@/static/MockData";
+import { validateTarget } from "@/lib/validate";
 
 const PRESELECTED_ICONS = [
   "Briefcase", "FileText", "Layers", "CircleUser", "LayoutDashboard",
@@ -48,12 +49,19 @@ export default NiceModal.create(({ app, onEdited }: { app: App; onEdited: () => 
 
   const fullUrl = protocol + domain;
 
+  const urlCheck = validateTarget(protocol, domain);
+  const submitDisabled = submitting || !name.trim() || !urlCheck.ok;
+
   const handleClose = useCallback(() => {
     modal.remove();
   }, [modal]);
 
   const handleSubmit = useCallback(async () => {
     setError("");
+    if (!urlCheck.ok) {
+      setError(urlCheck.error || "Invalid URL");
+      return;
+    }
     setSubmitting(true);
 
     const formData = new FormData();
@@ -76,7 +84,7 @@ export default NiceModal.create(({ app, onEdited }: { app: App; onEdited: () => 
     } finally {
       setSubmitting(false);
     }
-  }, [app.id, name, fullUrl, selectedIcon, selectedColor, onEdited, handleClose]);
+  }, [app.id, name, fullUrl, selectedIcon, selectedColor, urlCheck, onEdited, handleClose]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -137,30 +145,33 @@ export default NiceModal.create(({ app, onEdited }: { app: App; onEdited: () => 
                   type="text"
                   value={domain}
                   onChange={(e) => setDomain(e.target.value)}
-                  placeholder="example.com"
+                  placeholder="example.com or 192.168.1.1"
                   className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-1.5 text-sm text-neutral-900 outline-none transition-colors placeholder:text-neutral-400 focus:border-primary"
                 />
               </div>
+              {domain.trim() && !urlCheck.ok && (
+                <p className="mt-1.5 text-xs text-red-500">{urlCheck.error}</p>
+              )}
             </div>
 
             <div>
               <label className="mb-2 block text-sm font-medium text-neutral-700">Icon</label>
               <div className="grid grid-cols-5 gap-2 sm:grid-cols-6">
-                {PRESELECTED_ICONS.map((iconName) => (
-                  <button
-                    key={iconName}
-                    type="button"
-                    onClick={() => setSelectedIcon(iconName)}
-                    className={`flex h-10 items-center justify-center rounded-xl transition-all ${
-                      selectedIcon === iconName
-                        ? "bg-primary text-white ring-2 ring-primary"
-                        : "bg-neutral-100 text-neutral-500 hover:bg-neutral-200"
-                    }`}
-                    title={iconName}
-                  >
-                    <IconPreview name={iconName} />
-                  </button>
-                ))}
+                {PRESELECTED_ICONS.map((iconName) => {
+                  const selected = selectedIcon === iconName;
+                  return (
+                    <button
+                      key={iconName}
+                      type="button"
+                      onClick={() => setSelectedIcon(iconName)}
+                      className="flex h-10 items-center justify-center rounded-xl bg-neutral-100 text-neutral-500 transition-all hover:bg-neutral-200"
+                      style={selected ? { color: selectedColor, boxShadow: `0 0 0 2px ${selectedColor}` } : undefined}
+                      title={iconName}
+                    >
+                      <IconPreview name={iconName} />
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
@@ -190,8 +201,8 @@ export default NiceModal.create(({ app, onEdited }: { app: App; onEdited: () => 
           <button
             type="button"
             onClick={handleSubmit}
-            disabled={submitting || !name.trim() || !domain.trim()}
-            className="rounded-lg bg-primary px-4 py-1.5 text-sm font-medium text-white transition-colors hover:bg-primary/90 disabled:opacity-50"
+            disabled={submitDisabled}
+            className="rounded-lg bg-neutral-900 px-4 py-1.5 text-sm font-medium text-white shadow-sm transition-colors hover:bg-neutral-800 disabled:bg-neutral-200 disabled:text-neutral-400"
           >
             {submitting ? "Saving..." : "Save"}
           </button>

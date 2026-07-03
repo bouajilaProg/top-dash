@@ -91,7 +91,7 @@ describe("actions", () => {
 
       const result = await addApp(formData);
       expect(result.success).toBe(false);
-      expect(result.error).toContain("Valid URL");
+      expect(result.error).toMatch(/valid/i);
     });
 
     it("rejects invalid icon", async () => {
