@@ -1,27 +1,19 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useState } from "react";
 import NiceModal from "@ebay/nice-modal-react";
-import { icons, LucideProps, Pencil, Trash2 } from "lucide-react";
+import { icons, LucideProps, Pencil, Trash2, CirclePlus } from "lucide-react";
 import type { App } from "@/static/MockData";
 import { deleteApp } from "../actions";
 import AppContextMenu, { type MenuPosition } from "./AppContextMenu";
+import { useMobileLongPress } from "../hooks/useMobileLongPress";
 
-const FallbackIcon = (props: LucideProps) => (
-  <svg
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    {...props}
-  >
-    <circle cx="12" cy="12" r="10" />
-    <path d="M12 8v8M8 12h8" />
-  </svg>
-);
-
+/**
+ * @function AppIconView
+ * @description Renders an app's configured icon: an uploaded image, a named Lucide
+ * icon, or — if the icon type is unrecognized or the named Lucide icon doesn't
+ * exist — a generic fallback icon.
+ */
 function AppIconView({ icon }: { icon: App["icon"] }) {
   const iconClasses = "h-7 w-7 md:h-10 md:w-10 lg:h-12 lg:w-12";
   if (icon.type === "image") {
@@ -36,10 +28,10 @@ function AppIconView({ icon }: { icon: App["icon"] }) {
     );
   }
   if (icon.type === "icon") {
-    const LucideIcon = (icons as Record<string, (props: LucideProps) => React.ReactElement>)[icon.name] ?? FallbackIcon;
+    const LucideIcon = (icons as Record<string, (props: LucideProps) => React.ReactElement>)[icon.name] ?? CirclePlus;
     return <LucideIcon className={iconClasses} strokeWidth={1.5} />;
   }
-  return <FallbackIcon className={iconClasses} />;
+  return <CirclePlus className={iconClasses} strokeWidth={1.5} />;
 }
 
 interface AppItemProps {
@@ -50,64 +42,71 @@ interface AppItemProps {
 
 const LONG_PRESS_MS = 450;
 
+/**
+ * @function AppItem
+ * @description Renders a single launchable app tile. Tapping/clicking opens the
+ * app's URL; right-click (desktop) or long-press (mobile, via `useMobileLongPress`)
+ * opens a context menu with edit/delete actions.
+ */
 export default function AppItem({ app, onDeleted, onEdited }: AppItemProps) {
   const [menu, setMenu] = useState<MenuPosition | null>(null);
-  const longPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const longPressTriggered = useRef(false);
-  const touchStartPos = useRef<{ x: number; y: number } | null>(null);
 
+  const {
+    onTouchStart: handleTouchStart,
+    onTouchMove: handleTouchMove,
+    onTouchEnd: handleTouchEnd,
+    onTouchCancel: handleTouchCancel,
+    consumeLongPress,
+  } = useMobileLongPress({
+    onLongPress: (pos) => setMenu(pos),
+    delayMs: LONG_PRESS_MS,
+  });
+
+  /**
+   * @function handleClick
+   * @description Opens the app's URL in a new tab, unless this click is actually
+   * the tail end of a long press that already opened the context menu.
+   */
   const handleClick = useCallback(() => {
-    if (longPressTriggered.current) {
-      longPressTriggered.current = false;
-      return;
-    }
+    if (consumeLongPress()) return;
     window.open(app.url, "_blank", "noopener,noreferrer");
-  }, [app.url]);
+  }, [app.url, consumeLongPress]);
 
+  /**
+   * @function handleContextMenu
+   * @description Opens the item's context menu at the cursor position on desktop right-click.
+   */
   const handleContextMenu = useCallback((e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
     setMenu({ x: e.clientX, y: e.clientY });
   }, []);
 
-  const handleTouchStart = useCallback((e: React.TouchEvent) => {
-    e.stopPropagation();
-    const t = e.touches[0];
-    touchStartPos.current = { x: t.clientX, y: t.clientY };
-    longPressTriggered.current = false;
-    longPressTimer.current = setTimeout(() => {
-      const start = touchStartPos.current;
-      if (start) {
-        longPressTriggered.current = true;
-        setMenu({ x: start.x, y: start.y });
-        if (navigator.vibrate) navigator.vibrate(15);
-      }
-    }, LONG_PRESS_MS);
-  }, []);
+  /**
+   * @function handleTouchStartAndStopPropagation
+   * @description Wraps the shared hook's `onTouchStart` so the touch doesn't also
+   * trigger a long-press on an ancestor (e.g. the grid background).
+   */
+  const handleTouchStartAndStopPropagation = useCallback(
+    (e: React.TouchEvent) => {
+      e.stopPropagation();
+      handleTouchStart(e);
+    },
+    [handleTouchStart]
+  );
 
-  const cancelLongPress = useCallback(() => {
-    if (longPressTimer.current) {
-      clearTimeout(longPressTimer.current);
-      longPressTimer.current = null;
-    }
-  }, []);
-
-  const handleTouchMove = useCallback((e: React.TouchEvent) => {
-    const t = e.touches[0];
-    const start = touchStartPos.current;
-    if (start && Math.abs(t.clientX - start.x) > 10 && Math.abs(t.clientY - start.y) > 10) {
-      cancelLongPress();
-    }
-  }, [cancelLongPress]);
-
-  const handleTouchEnd = useCallback(() => {
-    cancelLongPress();
-  }, [cancelLongPress]);
-
+  /**
+   * @function handleEdit
+   * @description Opens the "edit app" modal, refreshing the grid once the app is edited.
+   */
   const handleEdit = useCallback(() => {
     NiceModal.show("edit-app-modal", { app, onEdited });
   }, [app, onEdited]);
 
+  /**
+   * @function handleDelete
+   * @description Deletes the app on the server, then refreshes the grid on success.
+   */
   const handleDelete = useCallback(async () => {
     const formData = new FormData();
     formData.append("id", app.id);
@@ -120,10 +119,10 @@ export default function AppItem({ app, onDeleted, onEdited }: AppItemProps) {
       <div
         className="group relative flex select-none flex-col items-center justify-start gap-2 md:gap-2.5"
         onContextMenu={handleContextMenu}
-        onTouchStart={handleTouchStart}
+        onTouchStart={handleTouchStartAndStopPropagation}
         onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
-        onTouchCancel={cancelLongPress}
+        onTouchCancel={handleTouchCancel}
       >
         <button
           type="button"
