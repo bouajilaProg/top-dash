@@ -5,13 +5,12 @@ import NiceModal from "@ebay/nice-modal-react";
 import { Plus, Shrink, Settings } from "lucide-react";
 import Nav from "./components/Nav";
 import AppItem from "./components/AppItem";
-import AddAppModal from "./components/AddAppModal";
-import EditAppModal from "./components/EditAppModal";
-import SettingsModal from "./components/SettingsModal";
 import AppContextMenu, { type ContextMenuItem, type MenuPosition } from "./components/AppContextMenu";
 import { getApps, compactApps } from "./actions";
 import type { App } from "@/static/MockData";
 import { useMediaQuery } from "@/hooks/media-query";
+
+import initNiceModal from "./components/modals/modals";
 
 const MOBILE_COLS = 4;
 const DESKTOP_COLS = 8;
@@ -19,9 +18,6 @@ const GRID_MIN_ROWS = 8;
 const GRID_DESKTOP_MIN_ROWS = 4;
 const GRID_LONG_PRESS_MS = 450;
 
-NiceModal.register("add-app-modal", AddAppModal);
-NiceModal.register("edit-app-modal", EditAppModal);
-NiceModal.register("settings-modal", SettingsModal);
 
 interface AppGridProps {
   apps: App[];
@@ -31,6 +27,8 @@ interface AppGridProps {
   onDeleted: () => void;
   onEdited: () => void;
 }
+
+initNiceModal();
 
 function AppGrid({ apps, cols, minRows, className, onDeleted, onEdited }: AppGridProps) {
   const cells = useMemo(() => {
