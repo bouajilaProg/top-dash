@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState, useEffect, useCallback, useRef } from "react";
+import React, { useMemo, useState, useEffect, useCallback } from "react";
 import NiceModal from "@ebay/nice-modal-react";
 import { Plus, Shrink, Settings } from "lucide-react";
 import Nav from "./components/Nav";
@@ -19,6 +19,7 @@ import {
   GRID_LONG_PRESS_MS,
   GRID_MIN_ROWS
 } from "@/static/COSTANTS";
+import { useMobileLongPress } from "./hooks/useMobileLongPress";
 
 
 
@@ -33,6 +34,12 @@ interface AppGridProps {
 
 initNiceModal();
 
+/**
+ * @function AppGrid
+ * @description Lays out apps into a fixed-column grid, padding out any remaining
+ * cells (up to `minRows`) as empty placeholders so the grid keeps a stable shape
+ * even when there are few apps or gaps left by deleted ones.
+ */
 function AppGrid({ apps, cols, minRows, className, onDeleted, onEdited }: AppGridProps) {
   const cells = useMemo(() => {
     const byPosition = new Map<number, App>();
@@ -76,14 +83,19 @@ function AppGrid({ apps, cols, minRows, className, onDeleted, onEdited }: AppGri
   );
 }
 
+/**
+ * @function Home
+ * @description Top-level page component. Loads the user's apps, renders them in a
+ * responsive grid (desktop vs. mobile column/row config), and wires up the
+ * add/compact/settings context menu that can be opened via right-click (desktop)
+ * or long-press (mobile, via `useMobileLongPress`).
+ */
 export default function Home() {
   const isDesktop = useMediaQuery("(min-width: 768px)");
   const [apps, setApps] = useState<App[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshKey, setRefreshKey] = useState(0);
   const [gridMenu, setGridMenu] = useState<MenuPosition | null>(null);
-  const longPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const touchStartPos = useRef<{ x: number; y: number } | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -104,19 +116,35 @@ export default function Home() {
     };
   }, [refreshKey]);
 
+  /**
+   * @function handleRefresh
+   * @description Bumps `refreshKey` to re-trigger the apps-loading effect.
+   */
   const handleRefresh = useCallback(() => {
     setRefreshKey((k) => k + 1);
   }, []);
 
+  /**
+   * @function handleAdd
+   * @description Opens the "add app" modal, refreshing the grid once an app is added.
+   */
   const handleAdd = useCallback(() => {
     NiceModal.show("add-app-modal", { onAdded: handleRefresh });
   }, [handleRefresh]);
 
+  /**
+   * @function handleCompact
+   * @description Compacts app positions (removing gaps) on the server, then refreshes the grid.
+   */
   const handleCompact = useCallback(async () => {
     await compactApps();
     handleRefresh();
   }, [handleRefresh]);
 
+  /**
+   * @function handleSettings
+   * @description Opens the settings modal.
+   */
   const handleSettings = useCallback(() => {
     NiceModal.show("settings-modal");
   }, []);
@@ -130,37 +158,25 @@ export default function Home() {
     [handleAdd, handleCompact, handleSettings]
   );
 
+  /**
+   * @function handleGridContextMenu
+   * @description Opens the grid context menu at the cursor position on desktop right-click.
+   */
   const handleGridContextMenu = useCallback((e: React.MouseEvent) => {
     e.preventDefault();
     setGridMenu({ x: e.clientX, y: e.clientY });
   }, []);
 
-  const cancelLongPress = useCallback(() => {
-    if (longPressTimer.current) {
-      clearTimeout(longPressTimer.current);
-      longPressTimer.current = null;
-    }
-  }, []);
-
-  const handleGridTouchStart = useCallback((e: React.TouchEvent) => {
-    const t = e.touches[0];
-    touchStartPos.current = { x: t.clientX, y: t.clientY };
-    longPressTimer.current = setTimeout(() => {
-      const start = touchStartPos.current;
-      if (start) {
-        setGridMenu({ x: start.x, y: start.y });
-        if (navigator.vibrate) navigator.vibrate(15);
-      }
-    }, GRID_LONG_PRESS_MS);
-  }, []);
-
-  const handleGridTouchMove = useCallback((e: React.TouchEvent) => {
-    const t = e.touches[0];
-    const start = touchStartPos.current;
-    if (start && Math.abs(t.clientX - start.x) > 10 && Math.abs(t.clientY - start.y) > 10) {
-      cancelLongPress();
-    }
-  }, [cancelLongPress]);
+  // Mobile long-press opens the same context menu that desktop opens via right-click.
+  const {
+    onTouchStart: handleGridTouchStart,
+    onTouchMove: handleGridTouchMove,
+    onTouchEnd: cancelLongPress,
+    onTouchCancel: cancelLongPressOnCancel,
+  } = useMobileLongPress({
+    onLongPress: (pos) => setGridMenu(pos),
+    delayMs: GRID_LONG_PRESS_MS,
+  });
 
   return (
     <NiceModal.Provider>
@@ -174,7 +190,7 @@ export default function Home() {
             onTouchStart={handleGridTouchStart}
             onTouchMove={handleGridTouchMove}
             onTouchEnd={cancelLongPress}
-            onTouchCancel={cancelLongPress}
+            onTouchCancel={cancelLongPressOnCancel}
           >
             {loading ? (
               <div className="flex flex-1 items-center justify-center">
