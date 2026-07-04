@@ -12,11 +12,14 @@ import { useMediaQuery } from "@/hooks/media-query";
 
 import initNiceModal from "./components/modals/modals";
 
-const MOBILE_COLS = 4;
-const DESKTOP_COLS = 8;
-const GRID_MIN_ROWS = 8;
-const GRID_DESKTOP_MIN_ROWS = 4;
-const GRID_LONG_PRESS_MS = 450;
+import {
+  MOBILE_COLS,
+  DESKTOP_COLS,
+  GRID_DESKTOP_MIN_ROWS,
+  GRID_LONG_PRESS_MS,
+  GRID_MIN_ROWS
+} from "@/static/COSTANTS";
+
 
 
 interface AppGridProps {
