@@ -1,16 +1,17 @@
 "use client";
-
-import React, { useState, useEffect, useCallback } from "react";
-import NiceModal from "@ebay/nice-modal-react";
+import React, { useState, useEffect, useCallback, useMemo } from "react";
 import { Plus, Shrink, Settings } from "lucide-react";
-import Nav from "./components/Nav";
+
 import AppGrid from "./components/AppGrid";
+import Nav from "./components/Nav";
+
+import NiceModal from "@ebay/nice-modal-react";
 import AppContextMenu, { type ContextMenuItem, type MenuPosition } from "./components/AppContextMenu";
-import { getApps, compactApps } from "./action";
+
 import type { App } from "@/static/MockData";
 import { useMediaQuery } from "@/hooks/media-query";
-
 import initNiceModal, { openModal } from "./components/modals/modals";
+import { getApps, compactApps, reorderApps } from "./action";
 
 import {
   MOBILE_COLS,
@@ -63,6 +64,11 @@ export default function Home() {
     openModal("settings-modal");
   }, []);
 
+  const handleReorder = useCallback(async (reorderedApps: App[]) => {
+    setApps(reorderedApps);           // optimistic update — no flicker
+    await reorderApps(reorderedApps); // persist in background
+  }, []);
+
   const gridMenuItems: ContextMenuItem[] = useMemo(
     () => [
       { label: "Add app", icon: Plus, onSelect: handleAdd }, // Fixed empty reference here
@@ -113,6 +119,7 @@ export default function Home() {
                 className="mx-auto grid w-full max-w-6xl content-center gap-4 md:gap-x-8 md:gap-y-6 lg:gap-x-12 lg:gap-y-8"
                 onDeleted={handleRefresh}
                 onEdited={handleRefresh}
+                onReorder={handleReorder}
               />
             ) : (
               <AppGrid
@@ -122,6 +129,7 @@ export default function Home() {
                 className="mx-auto grid w-full max-w-md content-center gap-2"
                 onDeleted={handleRefresh}
                 onEdited={handleRefresh}
+                onReorder={handleReorder}
               />
             )}
           </div>

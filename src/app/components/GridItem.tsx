@@ -1,4 +1,3 @@
-import React from "react";
 import AppItem from "./AppItem";
 import type { App } from "@/static/MockData";
 
