@@ -8,6 +8,8 @@ import { deleteApp } from "../actions";
 import AppContextMenu, { type MenuPosition } from "./AppContextMenu";
 import { useMobileLongPress } from "../hooks/useMobileLongPress";
 
+import { LONG_PRESS_MS } from "@/static/COSTANTS";
+
 /**
  * @function AppIconView
  * @description Renders an app's configured icon: an uploaded image, a named Lucide
@@ -18,10 +20,9 @@ function AppIconView({ icon }: { icon: App["icon"] }) {
   const iconClasses = "h-7 w-7 md:h-10 md:w-10 lg:h-12 lg:w-12";
   if (icon.type === "image") {
     return (
-      // eslint-disable-next-line @next/next/no-img-element
       <img
         src={icon.url}
-        alt=""
+        alt="app image"
         className={`${iconClasses} object-contain`}
         draggable={false}
       />
@@ -40,7 +41,6 @@ interface AppItemProps {
   onEdited: () => void;
 }
 
-const LONG_PRESS_MS = 450;
 
 /**
  * @function AppItem
