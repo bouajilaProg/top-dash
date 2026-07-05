@@ -6,7 +6,7 @@ import { Plus, Shrink, Settings } from "lucide-react";
 import Nav from "./components/Nav";
 import AppItem from "./components/AppItem";
 import AppContextMenu, { type ContextMenuItem, type MenuPosition } from "./components/AppContextMenu";
-import { getApps, compactApps } from "./actions";
+import { getApps, compactApps } from "./action";
 import type { App } from "@/static/MockData";
 import { useMediaQuery } from "@/hooks/media-query";
 
@@ -84,7 +84,6 @@ export default function Home() {
 
   useEffect(() => {
     let cancelled = false;
-    setLoading(true);
     getApps()
       .then((data) => {
         if (!cancelled) setApps(data);

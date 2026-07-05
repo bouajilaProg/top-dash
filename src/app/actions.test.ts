@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { getApps, addApp, deleteApp } from "./actions";
+import { getApps, addApp, deleteApp } from "./action";
 import { promises as fs } from "fs";
 
 vi.mock("fs", () => ({

@@ -4,7 +4,7 @@ import { useState, useCallback, useEffect } from "react";
 import NiceModal, { useModal } from "@ebay/nice-modal-react";
 import { icons, X } from "lucide-react";
 import { validateTarget } from "@/lib/validate";
-import { addApp } from "@/app/actions";
+import { addApp } from "@/app/action";
 
 const PRESELECTED_ICONS = [
   "Briefcase", "FileText", "Layers", "CircleUser", "LayoutDashboard",
