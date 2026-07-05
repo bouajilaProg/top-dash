@@ -7,17 +7,7 @@ import { validateUrlString } from "@/lib/validate";
 
 const DATA_PATH = join(process.cwd(), "src", "app", "data", "apps.json");
 
-const PRESELECTED_ICONS = [
-  "Briefcase", "FileText", "Layers", "CircleUser", "LayoutDashboard",
-  "Shield", "Activity", "HardDrive", "Globe", "Github",
-  "Mail", "Calendar", "BookOpen", "Code", "Terminal",
-  "Database", "Cloud", "Wifi", "ShoppingCart", "PenTool"
-];
 
-const PRESET_COLORS = [
-  "#0ea5e9", "#8b5cf6", "#ec4899", "#f59e0b",
-  "#10b981", "#ef4444", "#6366f1", "#14b8a6"
-];
 
 async function readApps(): Promise<App[]> {
   const data = await fs.readFile(DATA_PATH, "utf-8");
