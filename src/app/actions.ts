@@ -1,25 +1,22 @@
 "use server";
 
 import { promises as fs } from "fs";
-import { join } from "path";
-import type { App } from "@/static/MockData";
+import { type App } from "@/static/MockData";
 import { validateUrlString } from "@/lib/validate";
+import { PRESELECTED_ICONS, PRESET_COLORS } from "@/static/COSTANTS";
+import { join } from "path";
 
 const DATA_PATH = join(process.cwd(), "src", "app", "data", "apps.json");
 
 
-
-async function readApps(): Promise<App[]> {
-  const data = await fs.readFile(DATA_PATH, "utf-8");
-  return JSON.parse(data) as App[];
-}
 
 async function writeApps(apps: App[]): Promise<void> {
   await fs.writeFile(DATA_PATH, JSON.stringify(apps, null, 2), "utf-8");
 }
 
 export async function getApps(): Promise<App[]> {
-  return readApps();
+  const data = await fs.readFile(DATA_PATH, "utf-8");
+  return JSON.parse(data) as App[];
 }
 
 export async function addApp(formData: FormData): Promise<{ success: boolean; error?: string; app?: App }> {
