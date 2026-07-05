@@ -19,7 +19,7 @@ import {
   GRID_LONG_PRESS_MS,
   GRID_MIN_ROWS
 } from "@/static/COSTANTS";
-import { useMobileLongPress } from "./hooks/useMobileLongPress";
+import { useMobileLongPress } from "@/hooks/useMobileLongPress";
 
 interface AppGridProps {
   apps: App[];
