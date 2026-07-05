@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import NiceModal from "@ebay/nice-modal-react";
 import { icons, LucideProps, Pencil, Trash2, CirclePlus } from "lucide-react";
 import type { App } from "@/static/MockData";
 import { deleteApp } from "../actions";
@@ -9,6 +8,7 @@ import AppContextMenu, { type MenuPosition } from "./AppContextMenu";
 import { useMobileLongPress } from "../hooks/useMobileLongPress";
 
 import { LONG_PRESS_MS } from "@/static/COSTANTS";
+import { openModal } from "./modals/modals";
 
 /**
  * @function AppIconView
@@ -100,7 +100,7 @@ export default function AppItem({ app, onDeleted, onEdited }: AppItemProps) {
    * @description Opens the "edit app" modal, refreshing the grid once the app is edited.
    */
   const handleEdit = useCallback(() => {
-    NiceModal.show("edit-app-modal", { app, onEdited });
+    openModal("edit-app-modal", { app, onEdited });
   }, [app, onEdited]);
 
   /**
