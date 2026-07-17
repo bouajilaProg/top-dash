@@ -6,8 +6,7 @@ import type { App } from "@/static/MockData";
 import { deleteApp } from "../action";
 import AppContextMenu, { type MenuPosition } from "./AppContextMenu";
 import { useMobileLongPress } from "@/hooks/useMobileLongPress";
-import { useSortable } from "@dnd-kit/sortable";
-import { CSS } from "@dnd-kit/utilities";
+import { useDraggable } from "@dnd-kit/core";
 
 import { LONG_PRESS_MS } from "@/static/COSTANTS";
 import { openModal } from "./modals/modals";
@@ -38,20 +37,17 @@ interface AppItemProps {
   app: App;
   onDeleted: () => void;
   onEdited: () => void;
-  sortableIndex: { id: string | null; index: number | null };
 }
 
-export default function AppItem({ app, onDeleted, onEdited, sortableIndex }: AppItemProps) {
+export default function AppItem({ app, onDeleted, onEdited }: AppItemProps) {
   const [menu, setMenu] = useState<MenuPosition | null>(null);
 
   const {
     setNodeRef,
     attributes,
     listeners,
-    transform,
-    transition,
     isDragging,
-  } = useSortable({ id: sortableIndex.id ?? app.id });
+  } = useDraggable({ id: app.id, data: app });
 
   const {
     onTouchStart: handleTouchStart,
@@ -100,11 +96,7 @@ export default function AppItem({ app, onDeleted, onEdited, sortableIndex }: App
         ref={setNodeRef}
         {...attributes}
         {...listeners}
-        style={{
-          transform: CSS.Transform.toString(transform),
-          transition,
-        }}
-        className={`group relative flex select-none flex-col items-center justify-start gap-2 md:gap-2.5 ${isDragging ? "opacity-50 z-10" : "opacity-100"
+        className={`group relative flex select-none flex-col items-center justify-start gap-2 md:gap-2.5 ${isDragging ? "opacity-50" : "opacity-100"
           }`}
         onContextMenu={handleContextMenu}
         onTouchStart={handleTouchStartAndStopPropagation}
