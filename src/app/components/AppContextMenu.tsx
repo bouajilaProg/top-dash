@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import type { LucideIcon } from "lucide-react";
 
 export interface MenuPosition {
@@ -60,7 +61,7 @@ export default function AppContextMenu({ position, items, onClose }: AppContextM
     };
   }, [onClose]);
 
-  return (
+  return createPortal(
     <div
       ref={ref}
       style={{ left: pos.x, top: pos.y }}
@@ -85,6 +86,7 @@ export default function AppContextMenu({ position, items, onClose }: AppContextM
           </button>
         );
       })}
-    </div>
+    </div>,
+    document.body
   );
 }
