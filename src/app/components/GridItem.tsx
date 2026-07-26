@@ -2,6 +2,7 @@
 
 import { useDroppable, useDndContext } from "@dnd-kit/core";
 import AppItem from "./AppItem";
+import { useSetting } from "@/hooks/useSetting";
 import type { App } from "@/static/MockData";
 
 interface GridItemProps {
@@ -17,13 +18,15 @@ export default function GridItem({ app, index, onDeleted, onEdited }: GridItemPr
     data: { index, isOccupied: !!app },
   });
 
+  const [showEmptySlots] = useSetting("topdash:showEmptySlots", true);
+
   const { active } = useDndContext();
   const isDragging = !!active;
   const isSelf = active?.id === app?.id;
 
-  const isHoveringEmpty = isOver && !app;
+  const isHoveringEmpty = isOver && !app && showEmptySlots;
   const isHoveringFull = isOver && app && !isSelf;
-  const isAvailableSlot = isDragging && !app && !isHoveringEmpty;
+  const isAvailableSlot = isDragging && !app && !isHoveringEmpty && showEmptySlots;
 
   return (
     <div

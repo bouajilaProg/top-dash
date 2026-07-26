@@ -3,10 +3,13 @@
 import { useCallback, useEffect } from "react";
 import NiceModal, { useModal } from "@ebay/nice-modal-react";
 import { X } from "lucide-react";
+import { useSetting } from "@/hooks/useSetting";
 
 export default NiceModal.create(() => {
   const modal = useModal();
   const handleClose = useCallback(() => modal.remove(), [modal]);
+
+  const [showEmptySlots, setShowEmptySlots] = useSetting("topdash:showEmptySlots", true);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -33,8 +36,19 @@ export default NiceModal.create(() => {
             <X className="h-4 w-4" />
           </button>
         </div>
-        <div className="px-6 py-8">
-          <p className="text-sm text-neutral-600">Nothing to configure yet.</p>
+        <div className="px-6 py-6">
+          <label className="flex items-center justify-between gap-4">
+            <span className="text-sm font-medium text-neutral-900">Show empty slot placeholders</span>
+            <input
+              type="checkbox"
+              checked={showEmptySlots}
+              onChange={(e) => setShowEmptySlots(e.target.checked)}
+              className="toggle toggle-sm toggle-primary"
+            />
+          </label>
+          <p className="mt-1 text-xs text-neutral-500">
+            Display dashed borders on empty grid slots during drag.
+          </p>
         </div>
       </div>
     </div>

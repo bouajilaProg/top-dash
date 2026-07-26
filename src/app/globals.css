@@ -31,3 +31,13 @@
   --depth: 1;
   --noise: 0;
 }
+
+@keyframes dash-move {
+  to {
+    stroke-dashoffset: -12;
+  }
+}
+
+.animate-dash-move {
+  animation: dash-move 0.8s linear infinite;
+}
