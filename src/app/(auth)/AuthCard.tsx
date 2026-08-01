@@ -9,7 +9,7 @@ interface AuthCardProps {
 
 export default function AuthCard({ title, subtitle, children }: AuthCardProps) {
   return (
-    <div className="w-full max-w-sm rounded-3xl border border-base-content/10 bg-base-200/60 p-8 shadow-2xl shadow-black/40 backdrop-blur-xl">
+    <div className="relative w-full max-w-sm rounded-3xl border border-base-content/10 bg-base-200/60 p-8 shadow-2xl shadow-black/40 backdrop-blur-xl">
       <div className="mb-8 flex flex-col items-center text-center">
         <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary text-primary-content shadow-lg shadow-primary/30">
           <LayoutGrid className="h-7 w-7" strokeWidth={1.75} />
