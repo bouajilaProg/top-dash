@@ -1,8 +1,11 @@
 "use server";
 
+import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { type App } from "@/static/MockData";
-import { readApps, writeApps } from "./shared";
+import { db } from "@/db/client";
+import { apps } from "@/db/schema";
+import { requireUser } from "@/lib/auth";
 
 const reorderSchema = z.array(
   z.object({
@@ -14,6 +17,10 @@ const reorderSchema = z.array(
 export async function reorderApps(
   reorderedApps: App[]
 ): Promise<{ success: boolean; error?: string }> {
+  if (!(await requireUser())) {
+    return { success: false, error: "Not authenticated" };
+  }
+
   const parseResult = reorderSchema.safeParse(
     reorderedApps.map((a) => ({ id: a.id, position: a.position }))
   );
@@ -22,15 +29,14 @@ export async function reorderApps(
     return { success: false, error: "Invalid reorder data" };
   }
 
-  const apps = await readApps();
+  const database = await db();
 
   for (const { id, position } of parseResult.data) {
-    const app = apps.find((a) => a.id === id);
-    if (app) {
-      app.position = position;
-    }
+    await database
+      .update(apps)
+      .set({ position })
+      .where(eq(apps.id, id));
   }
 
-  await writeApps(apps);
   return { success: true };
 }

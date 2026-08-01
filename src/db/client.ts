@@ -4,6 +4,7 @@ import { drizzle, type LibSQLDatabase } from "drizzle-orm/libsql";
 import { mkdirSync } from "fs";
 import { dirname, join } from "path";
 import * as schema from "./schema";
+import { seedApps } from "./seed";
 
 export type Db = LibSQLDatabase<typeof schema>;
 
@@ -48,10 +49,12 @@ export function runMigrations(): Promise<void> {
   if (!_migrations) {
     _migrations = migrate(getDb(), {
       migrationsFolder: join(process.cwd(), "src", "db", "migrations"),
-    }).catch((err) => {
-      _migrations = null;
-      throw err;
-    });
+    })
+      .then(() => seedApps(getDb()))
+      .catch((err) => {
+        _migrations = null;
+        throw err;
+      });
   }
   return _migrations;
 }

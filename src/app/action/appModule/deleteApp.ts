@@ -1,13 +1,20 @@
 "use server";
 
+import { eq } from "drizzle-orm";
 import { z } from "zod";
-import { readApps, writeApps } from "./shared";
+import { db } from "@/db/client";
+import { apps } from "@/db/schema";
+import { requireUser } from "@/lib/auth";
 
 const deleteAppSchema = z.object({
   id: z.string({ required_error: "ID is required" }).min(1, "ID is required"),
 });
 
 export async function deleteApp(formData: FormData): Promise<{ success: boolean; error?: string }> {
+  if (!(await requireUser())) {
+    return { success: false, error: "Not authenticated" };
+  }
+
   const parseResult = deleteAppSchema.safeParse({
     id: formData.get("id")?.toString(),
   });
@@ -19,13 +26,12 @@ export async function deleteApp(formData: FormData): Promise<{ success: boolean;
 
   const { id } = parseResult.data;
 
-  const apps = await readApps();
-  const filtered = apps.filter((a) => a.id !== id);
+  const database = await db();
+  const result = await database.delete(apps).where(eq(apps.id, id));
 
-  if (filtered.length === apps.length) {
+  if (result.rowsAffected === 0) {
     return { success: false, error: "App not found" };
   }
 
-  await writeApps(filtered);
   return { success: true };
 }

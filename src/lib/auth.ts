@@ -50,6 +50,12 @@ export async function getSessionUser() {
   return user ?? null;
 }
 
+export async function requireUser() {
+  const user = await getSessionUser();
+  if (!user) return null;
+  return user;
+}
+
 export async function createSession(userId: string): Promise<string> {
   const token = crypto.randomUUID();
   const now = new Date();

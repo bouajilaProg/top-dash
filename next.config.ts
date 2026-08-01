@@ -3,7 +3,7 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   output: "standalone",
   outputFileTracingIncludes: {
-    "/*": ["./src/db/migrations/**/*"],
+    "/*": ["./src/db/migrations/**/*", "./src/app/data/apps.json"],
   },
 };
 
