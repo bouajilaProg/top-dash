@@ -11,7 +11,7 @@ import AppContextMenu, { type ContextMenuItem, type MenuPosition } from "./compo
 import type { App } from "@/static/MockData";
 import { useMediaQuery } from "@/hooks/media-query";
 import initNiceModal, { openModal } from "./components/modals/modals";
-import { getApps, compactApps, reorderApps } from "./action";
+import { getApps, compactApps, reorderApps } from "@actions/appModule";
 
 import {
   MOBILE_COLS,

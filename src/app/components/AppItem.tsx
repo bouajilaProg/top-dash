@@ -3,7 +3,7 @@
 import { useCallback, useState } from "react";
 import { icons, LucideProps, Pencil, Trash2, CirclePlus } from "lucide-react";
 import type { App } from "@/static/MockData";
-import { deleteApp } from "../action";
+import { deleteApp } from "@actions/appModule";
 import AppContextMenu, { type MenuPosition } from "./AppContextMenu";
 import { useMobileLongPress } from "@/hooks/useMobileLongPress";
 import { useDraggable } from "@dnd-kit/core";
