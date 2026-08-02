@@ -7,7 +7,7 @@
       "name": "Briefcase"
     },
     "url": "https://bouajila.com",
-    "position": 0,
+    "position": 5,
     "bgColor": "#0ea5e9"
   },
   {
@@ -18,7 +18,7 @@
       "name": "FileText"
     },
     "url": "https://cms.bouajila.top",
-    "position": 1,
+    "position": 4,
     "bgColor": "#8b5cf6"
   },
   {
@@ -29,7 +29,7 @@
       "name": "Layers"
     },
     "url": "https://cms.portfolio.bouajila.top",
-    "position": 2,
+    "position": 0,
     "bgColor": "#ec4899"
   },
   {
@@ -51,7 +51,7 @@
       "name": "LayoutDashboard"
     },
     "url": "https://bouajila.top",
-    "position": 4,
+    "position": 1,
     "bgColor": "#10b981"
   },
   {
@@ -62,7 +62,7 @@
       "name": "Activity"
     },
     "url": "https://uptime.bouajila.top",
-    "position": 5,
+    "position": 2,
     "bgColor": "#6366f1"
   }
 ]

@@ -1,14 +1,13 @@
 ## general
 so this is a simple app dashboard just links and tags
 
-## sprints
+## todo
+- update the nav
 
-### sprint 1
-- app blocks
-- CRUD blocks
+## doing
 
-### sprint 2
-- auth
-- search
-
+## done
+- add sqlite
+- add auth 
+- add storage to sqlite
 

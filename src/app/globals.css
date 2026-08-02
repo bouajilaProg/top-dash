@@ -1,7 +1,9 @@
 @import "tailwindcss";
-@plugin "daisyui/theme" {
-  name: "dark";
-  default: true;
+@import "tw-animate-css";
+@plugin "daisyui";
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
   --color-base-100: oklch(25.33% 0.016 252.42);
   --color-base-200: oklch(23.26% 0.014 253.1);
   --color-base-300: oklch(21.15% 0.012 254.09);
@@ -30,4 +32,14 @@
   --border: 1px;
   --depth: 1;
   --noise: 0;
+}
+
+@keyframes dash-move {
+  to {
+    stroke-dashoffset: -12;
+  }
+}
+
+.animate-dash-move {
+  animation: dash-move 0.8s linear infinite;
 }

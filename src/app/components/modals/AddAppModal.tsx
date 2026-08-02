@@ -3,8 +3,8 @@
 import { useState, useCallback, useEffect } from "react";
 import NiceModal, { useModal } from "@ebay/nice-modal-react";
 import { icons, X } from "lucide-react";
-import { addApp } from "../actions";
 import { validateTarget } from "@/lib/validate";
+import { addApp } from "@actions/appModule";
 
 const PRESELECTED_ICONS = [
   "Briefcase", "FileText", "Layers", "CircleUser", "LayoutDashboard",
@@ -196,11 +196,10 @@ export default NiceModal.create(({ onAdded }: { onAdded: () => void }) => {
                     key={color}
                     type="button"
                     onClick={() => setSelectedColor(color)}
-                    className={`h-9 w-9 rounded-full transition-all ${
-                      selectedColor === color
-                        ? "ring-2 ring-neutral-900 scale-110"
-                        : "hover:scale-105"
-                    }`}
+                    className={`h-9 w-9 rounded-full transition-all ${selectedColor === color
+                      ? "ring-2 ring-neutral-900 scale-110"
+                      : "hover:scale-105"
+                      }`}
                     style={{ backgroundColor: color }}
                     title={color}
                   />
