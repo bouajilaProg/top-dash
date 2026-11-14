@@ -100,7 +100,7 @@ export default function Dashboard() {
       <NiceModal.Provider>
         <div className="relative flex h-svh flex-col overflow-hidden bg-neutral">
           <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-base-100/30 to-base-300/10" />
-          <Nav appCount={apps.length} onAdd={handleAdd} onSettings={handleSettings} />
+          <Nav onAdd={handleAdd} onSettings={handleSettings} />
           <main className="flex flex-1 flex-col gap-6 overflow-hidden p-6 md:px-16 lg:px-24">
             <div
               className="flex flex-1 select-none flex-col overflow-hidden px-2 py-3"
