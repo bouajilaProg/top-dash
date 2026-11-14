@@ -1,5 +1,6 @@
 "use client";
 import React, { useState, useEffect, useCallback, useMemo } from "react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Plus, Shrink, Settings } from "lucide-react";
 
 import AppGrid from "./AppGrid";
@@ -25,6 +26,7 @@ import { useMobileLongPress } from "@/hooks/useMobileLongPress";
 initNiceModal();
 
 export default function Dashboard() {
+  const [queryClient] = useState(() => new QueryClient());
   const isDesktop = useMediaQuery("(min-width: 768px)");
   const [apps, setApps] = useState<App[]>([]);
   const [loading, setLoading] = useState(true);
@@ -94,54 +96,56 @@ export default function Dashboard() {
   });
 
   return (
-    <NiceModal.Provider>
-      <div className="relative flex h-svh flex-col overflow-hidden bg-neutral">
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-base-100/30 to-base-300/10" />
-        <Nav appCount={apps.length} onAdd={handleAdd} onSettings={handleSettings} />
-        <main className="flex flex-1 flex-col gap-6 overflow-hidden p-6 md:px-16 lg:px-24">
-          <div
-            className="flex flex-1 select-none flex-col overflow-hidden px-2 py-3"
-            onContextMenu={handleGridContextMenu}
-            onTouchStart={handleGridTouchStart}
-            onTouchMove={handleGridTouchMove}
-            onTouchEnd={cancelLongPress}
-            onTouchCancel={cancelLongPressOnCancel}
-          >
-            {loading ? (
-              <div className="flex flex-1 items-center justify-center">
-                <div className="loading loading-spinner loading-md text-primary" />
-              </div>
-            ) : isDesktop ? (
-              <AppGrid
-                apps={apps}
-                cols={DESKTOP_COLS}
-                minRows={GRID_DESKTOP_MIN_ROWS}
-                className="mx-auto grid w-full max-w-6xl content-center gap-4 md:gap-x-8 md:gap-y-6 lg:gap-x-12 lg:gap-y-8"
-                onDeleted={handleRefresh}
-                onEdited={handleRefresh}
-                onReorder={handleReorder}
-              />
-            ) : (
-              <AppGrid
-                apps={apps}
-                cols={MOBILE_COLS}
-                minRows={GRID_MIN_ROWS}
-                className="mx-auto grid w-full max-w-md content-center gap-2"
-                onDeleted={handleRefresh}
-                onEdited={handleRefresh}
-                onReorder={handleReorder}
-              />
-            )}
-          </div>
-        </main>
-        {gridMenu && (
-          <AppContextMenu
-            position={gridMenu}
-            items={gridMenuItems}
-            onClose={() => setGridMenu(null)}
-          />
-        )}
-      </div>
-    </NiceModal.Provider>
+    <QueryClientProvider client={queryClient}>
+      <NiceModal.Provider>
+        <div className="relative flex h-svh flex-col overflow-hidden bg-neutral">
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-base-100/30 to-base-300/10" />
+          <Nav appCount={apps.length} onAdd={handleAdd} onSettings={handleSettings} />
+          <main className="flex flex-1 flex-col gap-6 overflow-hidden p-6 md:px-16 lg:px-24">
+            <div
+              className="flex flex-1 select-none flex-col overflow-hidden px-2 py-3"
+              onContextMenu={handleGridContextMenu}
+              onTouchStart={handleGridTouchStart}
+              onTouchMove={handleGridTouchMove}
+              onTouchEnd={cancelLongPress}
+              onTouchCancel={cancelLongPressOnCancel}
+            >
+              {loading ? (
+                <div className="flex flex-1 items-center justify-center">
+                  <div className="loading loading-spinner loading-md text-primary" />
+                </div>
+              ) : isDesktop ? (
+                <AppGrid
+                  apps={apps}
+                  cols={DESKTOP_COLS}
+                  minRows={GRID_DESKTOP_MIN_ROWS}
+                  className="mx-auto grid w-full max-w-6xl content-center gap-4 md:gap-x-8 md:gap-y-6 lg:gap-x-12 lg:gap-y-8"
+                  onDeleted={handleRefresh}
+                  onEdited={handleRefresh}
+                  onReorder={handleReorder}
+                />
+              ) : (
+                <AppGrid
+                  apps={apps}
+                  cols={MOBILE_COLS}
+                  minRows={GRID_MIN_ROWS}
+                  className="mx-auto grid w-full max-w-md content-center gap-2"
+                  onDeleted={handleRefresh}
+                  onEdited={handleRefresh}
+                  onReorder={handleReorder}
+                />
+              )}
+            </div>
+          </main>
+          {gridMenu && (
+            <AppContextMenu
+              position={gridMenu}
+              items={gridMenuItems}
+              onClose={() => setGridMenu(null)}
+            />
+          )}
+        </div>
+      </NiceModal.Provider>
+    </QueryClientProvider>
   );
 }

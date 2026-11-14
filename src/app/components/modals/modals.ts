@@ -2,6 +2,7 @@ import NiceModal from "@ebay/nice-modal-react";
 import type { App } from "@/static/MockData";
 import AddAppModal from "./AddAppModal";
 import EditAppModal from "./EditAppModal";
+import AvailabilityModal from "./AvailabilityModal";
 import SettingsModal from "./SettingsModal";
 
 // 1. Define distinct prop types
@@ -14,6 +15,7 @@ export type ModalRegistry = {
   "add-app-modal": AddAppModalProps;
   "edit-app-modal": EditAppModalProps;
   "settings-modal": SettingsModalProps;
+  "availability-modal": { app: App };
 };
 
 export type ModalName = keyof ModalRegistry;
@@ -25,6 +27,7 @@ export default function initNiceModal() {
   NiceModal.register("add-app-modal", AddAppModal);
   NiceModal.register("edit-app-modal", EditAppModal);
   NiceModal.register("settings-modal", SettingsModal);
+  NiceModal.register("availability-modal", AvailabilityModal);
 }
 
 /**

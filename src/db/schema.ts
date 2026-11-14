@@ -1,4 +1,4 @@
-import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 
 export const users = sqliteTable("users", {
   id: text("id").primaryKey(),
@@ -88,3 +88,14 @@ export const passkeys = sqliteTable("passkeys", {
   createdAt: integer("created_at", { mode: "timestamp_ms" }),
   aaguid: text("aaguid"),
 }, (t) => [index("passkeys_user_id_idx").on(t.userId)]);
+
+export const healthSamples = sqliteTable("health_samples", {
+  id: text("id").primaryKey(),
+  appId: text("app_id").notNull().references(() => apps.id, { onDelete: "cascade" }),
+  ok: integer("ok", { mode: "boolean" }).notNull(),
+  status: integer("status"),
+  checkedAt: integer("checked_at").notNull(),
+}, (t) => [
+  index("health_samples_time_idx").on(t.checkedAt),
+  uniqueIndex("health_samples_app_time_unique").on(t.appId, t.checkedAt),
+]);

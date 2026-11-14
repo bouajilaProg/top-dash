@@ -3,7 +3,9 @@ import { getApps, addApp, updateApp, deleteApp, reorderApps, compactApps } from 
 import { getSetting, setSetting } from "@actions/settingsModule";
 import { setupUser, logout } from "@actions/authModule";
 import { db } from "@/db/client";
-import { accounts, apps, passkeys, sessions, users, verifications } from "@/db/schema";
+import { accounts, apps, healthSamples, passkeys, sessions, users, verifications } from "@/db/schema";
+import { GET as getHistory } from "@/app/api/apps/[id]/health/history/route";
+import { recordHealthResult, getAvailabilityHistory } from "@/db/health-history";
 import { POST as checkHealth } from "@/app/api/apps/[id]/health/route";
 import { getAuth } from "@/lib/auth";
 import bcrypt from "bcryptjs";
@@ -25,6 +27,7 @@ vi.mock("next/headers.js", () => ({
 
 async function clearDatabase() {
   const database = await db();
+  await database.delete(healthSamples);
   await database.delete(apps);
   await database.delete(sessions);
   await database.delete(accounts);
@@ -187,7 +190,38 @@ describe("app actions (authenticated)", () => {
       }), context);
       expect(await response.json()).toMatchObject({ ok: false, status: 503 });
       expect(fetchMock).toHaveBeenCalledWith("https://example.com/health", expect.objectContaining({ method: "POST" }));
+      await checkHealth(new Request("http://localhost:3000/api/apps/portfolio/health", { method: "POST", headers: { origin: "http://localhost:3000" } }), context);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(await database.$count(healthSamples)).toBe(1);
     } finally { vi.unstubAllGlobals(); }
+  });
+
+  it("persists unique check results and exposes app-specific history", async () => {
+    const now = Date.now();
+    const passed = { ok: true, status: 200, checkedAt: now - 1000 };
+    await recordHealthResult("portfolio", passed);
+    await recordHealthResult("portfolio", passed);
+    await recordHealthResult("portfolio", { ok: false, status: 503, checkedAt: now });
+    await recordHealthResult("admin", { ok: true, status: 200, checkedAt: now });
+    const history = await getAvailabilityHistory("portfolio", 24, now);
+    expect(history).toMatchObject({ total: 2, passed: 1, failed: 1, percentage: 50 });
+    const response = await getHistory(new Request("http://localhost:3000/api/apps/portfolio/health/history?hours=24"), { params: Promise.resolve({ id: "portfolio" }) });
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ total: 2, percentage: 50 });
+    expect((await getHistory(new Request("http://localhost:3000/api/apps/portfolio/health/history?hours=999"), { params: Promise.resolve({ id: "portfolio" }) })).status).toBe(400);
+  });
+
+  it("removes recorded history with a deleted app", async () => {
+    await recordHealthResult("portfolio", { ok: true, status: 200, checkedAt: Date.now() });
+    const form = new FormData(); form.set("id", "portfolio");
+    expect((await deleteApp(form)).success).toBe(true);
+    expect(await (await db()).$count(healthSamples)).toBe(0);
+  });
+
+  it("prunes samples older than 30 days", async () => {
+    await recordHealthResult("portfolio", { ok: false, status: 500, checkedAt: Date.now() - 31 * 86400000 });
+    await recordHealthResult("portfolio", { ok: true, status: 200, checkedAt: Date.now() });
+    expect(await (await db()).$count(healthSamples)).toBe(1);
   });
 
   it("addApp rejects empty name", async () => {
@@ -323,6 +357,10 @@ describe("app actions (authenticated)", () => {
 describe("app actions (unauthenticated)", () => {
   beforeEach(async () => {
     await seedAppRows();
+  });
+
+  it("protects health history from unauthenticated access", async () => {
+    expect((await getHistory(new Request("http://localhost:3000/api/apps/portfolio/health/history"), { params: Promise.resolve({ id: "portfolio" }) })).status).toBe(401);
   });
 
   it("rejects unauthenticated health probes", async () => {

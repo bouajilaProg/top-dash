@@ -3,6 +3,7 @@ import { requireUser } from "@/lib/auth";
 import { db } from "@/db/client";
 import { apps } from "@/db/schema";
 import { toApp } from "@/db/apps";
+import { recordHealthResult } from "@/db/health-history";
 import { checkAppHealth } from "@/lib/check-app-health";
 
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
@@ -16,5 +17,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   if (!row) return Response.json({ error: "App not found" }, { status: 404 });
   const config = toApp(row).healthCheck;
   if (!config) return Response.json({ error: "Health check disabled" }, { status: 409 });
-  return Response.json(await checkAppHealth(id, config), { headers: { "Cache-Control": "no-store" } });
+  const result = await checkAppHealth(id, config);
+  await recordHealthResult(id, result);
+  return Response.json(result, { headers: { "Cache-Control": "no-store" } });
 }

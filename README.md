@@ -162,3 +162,23 @@ Turning checks off restores normal launching. The server shares in-flight reques
 and recent results per app/configuration to avoid duplicate checks within the configured
 interval in one server process. No checks run as a background service when the dashboard
 is closed. The database migration runs automatically and preserves app data.
+
+## Availability charts
+
+Right-click an app (or long-press on mobile) and choose **Availability**. The chart
+has 1-hour, 24-hour, and 7-day views, with green successful checks, red failures,
+and gray periods without samples. Hover a bar for its successful/failed counts.
+The percentage is the share of recorded checks returning 2xx, not a time-weighted
+uptime guarantee; periods without checks are excluded.
+
+[TanStack Query](https://tanstack.com/query/latest/docs/framework/react/overview)
+handles health polling, caching, cancellation, and chart updates, while
+[Recharts](https://recharts.github.io/) renders the chart. Existing per-app intervals
+and launch restrictions are retained. Refreshing chart history does not send an
+extra probe to the app.
+
+New checks are saved in SQLite and retained for 30 days. Duplicate cached results
+are recorded once. History survives dashboard refreshes and server restarts, and
+is deleted with its app. Collection starts after this update; earlier checks were
+not stored. Disabling health checks keeps existing history but stops collecting
+new samples. Closing the dashboard stops polling; gaps remain unknown.
