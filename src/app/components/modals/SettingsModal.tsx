@@ -44,7 +44,7 @@ export default NiceModal.create(() => {
               type="checkbox"
               checked={showEmptySlots}
               onChange={(e) => setShowEmptySlots(e.target.checked)}
-              className="toggle toggle-sm toggle-primary"
+              className="toggle toggle-sm toggle-primary border-neutral-400 bg-neutral-200 text-neutral-500 checked:border-primary checked:bg-primary/10 checked:text-primary"
             />
           </label>
           <p className="mt-1 text-xs text-neutral-500">
