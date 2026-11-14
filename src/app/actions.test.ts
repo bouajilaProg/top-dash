@@ -3,22 +3,32 @@ import { getApps, addApp, updateApp, deleteApp, reorderApps, compactApps } from 
 import { getSetting, setSetting } from "@actions/settingsModule";
 import { setupUser, logout } from "@actions/authModule";
 import { db } from "@/db/client";
-import { apps, sessions, users } from "@/db/schema";
-import { SESSION_COOKIE } from "@/lib/auth";
+import { accounts, apps, passkeys, sessions, users, verifications } from "@/db/schema";
+import { getAuth } from "@/lib/auth";
+import bcrypt from "bcryptjs";
 
-const { cookieStore } = vi.hoisted(() => {
+const { cookieStore, requestHeaders } = vi.hoisted(() => {
   const cookieStore = { get: vi.fn(), set: vi.fn(), delete: vi.fn() };
-  return { cookieStore };
+  return { cookieStore, requestHeaders: new Headers() };
 });
 
 vi.mock("next/headers", () => ({
   cookies: vi.fn().mockResolvedValue(cookieStore),
+  headers: vi.fn().mockImplementation(async () => requestHeaders),
+}));
+
+vi.mock("next/headers.js", () => ({
+  cookies: vi.fn().mockResolvedValue(cookieStore),
+  headers: vi.fn().mockImplementation(async () => requestHeaders),
 }));
 
 async function clearDatabase() {
   const database = await db();
   await database.delete(apps);
   await database.delete(sessions);
+  await database.delete(accounts);
+  await database.delete(passkeys);
+  await database.delete(verifications);
   await database.delete(users);
 }
 
@@ -27,16 +37,20 @@ async function seedAuthenticated() {
   await database.insert(users).values({
     id: "user1",
     name: "admin",
-    passwordHash: "hash",
+    email: "admin@topdash.invalid",
+    username: "admin",
+    updatedAt: new Date(),
     createdAt: new Date(),
   });
-  await database.insert(sessions).values({
-    id: "token-1",
-    userId: "user1",
-    createdAt: new Date(),
-    expiresAt: new Date(Date.now() + 60 * 60 * 1000),
+  await database.insert(accounts).values({
+    id: "account1", accountId: "user1", providerId: "credential", userId: "user1",
+    password: await bcrypt.hash("password123", 4), createdAt: new Date(), updatedAt: new Date(),
   });
-  cookieStore.get.mockReturnValue({ name: SESSION_COOKIE, value: "token-1" });
+  const auth = await getAuth();
+  const result = await auth.api.signInUsername({
+    body: { username: "admin", password: "password123" }, returnHeaders: true,
+  });
+  requestHeaders.set("cookie", result.headers.get("set-cookie")!.split(";")[0]);
 }
 
 const seedApps = [
@@ -76,6 +90,7 @@ async function seedAppRows() {
 }
 
 beforeEach(async () => {
+  requestHeaders.delete("cookie");
   cookieStore.get.mockReset();
   cookieStore.set.mockClear();
   cookieStore.delete.mockClear();
@@ -272,15 +287,18 @@ describe("logout", () => {
   it("deletes the session row and clears the cookie", async () => {
     await seedAuthenticated();
     await expect(logout()).rejects.toThrow("NEXT_REDIRECT");
-    expect(cookieStore.delete).toHaveBeenCalledWith(SESSION_COOKIE);
     const database = await db();
     const remaining = await database.select().from(sessions);
     expect(remaining).toHaveLength(0);
   });
 
-  it("clears the cookie even with no session", async () => {
-    await expect(logout()).rejects.toThrow("NEXT_REDIRECT");
-    expect(cookieStore.delete).toHaveBeenCalledWith(SESSION_COOKIE);
+  it("expires the browser cookie through the auth endpoint even with no session", async () => {
+    const auth = await getAuth();
+    const response = await auth.handler(new Request("http://localhost:3000/api/auth/sign-out", {
+      method: "POST", headers: { origin: "http://localhost:3000", "content-type": "application/json" }, body: "{}",
+    }));
+    expect(response.status).toBe(200);
+    expect(response.headers.get("set-cookie")).toMatch(/better-auth.session_token=;.*Max-Age=0/i);
   });
 });
 
@@ -314,5 +332,84 @@ describe("setupUser", () => {
 
     const result = await setupUser({}, formData);
     expect(result.error).toBe("Setup has already been completed");
+  });
+});
+
+describe("Better Auth passkey endpoints", () => {
+  async function request(path: string, method = "GET", body?: object, authenticated = false) {
+    const auth = await getAuth();
+    return auth.handler(new Request(`http://localhost:3000/api/auth${path}`, {
+      method,
+      headers: {
+        origin: "http://localhost:3000",
+        "content-type": "application/json",
+        ...(authenticated ? { cookie: requestHeaders.get("cookie") ?? "" } : {}),
+      },
+      ...(body ? { body: JSON.stringify(body) } : {}),
+    }));
+  }
+
+  it("requires a session to enroll and manage passkeys", async () => {
+    expect((await request("/passkey/generate-register-options")).status).toBe(401);
+    expect((await request("/passkey/list-user-passkeys")).status).toBe(401);
+    expect((await request("/passkey/delete-passkey", "POST", { id: "someone-elses-key" })).status).toBe(401);
+  });
+
+  it("issues discoverable, verified passkey options for the signed-in account", async () => {
+    await seedAuthenticated();
+    const response = await request("/passkey/generate-register-options", "GET", undefined, true);
+    expect(response.status).toBe(200);
+    const options = await response.json();
+    expect(options.rp).toMatchObject({ id: "localhost", name: "topDash" });
+    expect(options.authenticatorSelection).toMatchObject({ residentKey: "required", userVerification: "required" });
+    expect(options.challenge).toBeTruthy();
+    expect(response.headers.get("set-cookie")).toContain("better-auth-passkey");
+  });
+
+  it("requires user verification for passkey sign-in", async () => {
+    const response = await request("/passkey/generate-authenticate-options");
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ rpId: "localhost", userVerification: "required" });
+  });
+
+  it("accepts the existing password and rejects incorrect credentials", async () => {
+    await seedAuthenticated();
+    const valid = await request("/sign-in/username", "POST", { username: "admin", password: "password123" });
+    expect(valid.status).toBe(200);
+    expect(valid.headers.get("set-cookie")).toContain("better-auth.session_token=");
+    expect((await request("/sign-in/username", "POST", { username: "admin", password: "wrong-password" })).ok).toBe(false);
+  });
+
+  it("lists and removes an owned passkey", async () => {
+    await seedAuthenticated();
+    await (await db()).insert(passkeys).values({
+      id: "key1", name: "iPhone", publicKey: "test-public-key", userId: "user1",
+      credentialID: "credential1", counter: 0, deviceType: "multiDevice", backedUp: true,
+    });
+    const list = await request("/passkey/list-user-passkeys", "GET", undefined, true);
+    expect(await list.json()).toEqual([expect.objectContaining({ id: "key1", name: "iPhone" })]);
+    expect((await request("/passkey/delete-passkey", "POST", { id: "key1" }, true)).ok).toBe(true);
+    expect(await (await db()).$count(passkeys)).toBe(0);
+  });
+
+  it("rejects forged assertions", async () => {
+    expect((await request("/passkey/verify-authentication", "POST", { response: {} })).ok).toBe(false);
+  });
+
+  it("disables public account creation", async () => {
+    const response = await request("/sign-up/email", "POST", {
+      name: "intruder", username: "intruder", email: "intruder@example.com", password: "password123",
+    });
+    expect(response.ok).toBe(false);
+    expect(await (await db()).$count(users)).toBe(0);
+  });
+
+  it("rejects an untrusted origin", async () => {
+    await seedAuthenticated();
+    const auth = await getAuth();
+    const response = await auth.handler(new Request("http://localhost:3000/api/auth/sign-out", {
+      method: "POST", headers: { cookie: requestHeaders.get("cookie")!, origin: "https://evil.example", "content-type": "application/json" }, body: "{}",
+    }));
+    expect(response.status).toBe(403);
   });
 });

@@ -3,6 +3,7 @@
 import { useCallback, useEffect } from "react";
 import NiceModal, { useModal } from "@ebay/nice-modal-react";
 import { X } from "lucide-react";
+import PasskeySettings from "../PasskeySettings";
 import { useSetting } from "@/hooks/useSetting";
 
 export default NiceModal.create(() => {
@@ -23,7 +24,7 @@ export default NiceModal.create(() => {
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4" onClick={handleClose}>
       <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" />
       <div
-        className="relative flex w-full max-w-md flex-col rounded-2xl border border-black/10 bg-white shadow-2xl"
+        className="relative flex w-full max-w-md max-h-[90dvh] overflow-y-auto flex-col rounded-2xl border border-black/10 bg-white shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex shrink-0 items-center justify-between border-b border-black/5 px-6 py-4">
@@ -49,6 +50,7 @@ export default NiceModal.create(() => {
           <p className="mt-1 text-xs text-neutral-500">
             Display dashed borders on empty grid slots during drag.
           </p>
+          <PasskeySettings />
         </div>
       </div>
     </div>

@@ -97,3 +97,35 @@ interface Container {
 ## License
 
 MIT
+
+## Authentication and passkeys
+
+Authentication uses Better Auth with SQLite/Drizzle. Create the single admin account
+at `/setup`, then open **Settings → Passkeys → Add a passkey**. Give it a name
+(such as “iPhone”) and follow the device prompt. On subsequent visits choose
+**Sign in with a passkey**. Settings also lists and removes registered passkeys.
+Password sign-in remains available if a passkey is unavailable. Public sign-up is disabled.
+
+Passkeys support Face ID, Touch ID, device PINs, password managers, and compatible
+security keys. Your device chooses the verification method; topDash never receives
+biometric data. Registration and sign-in require user verification and discoverable
+credentials. See [Better Auth passkeys](https://better-auth.com/docs/plugins/passkey).
+
+Before starting, copy `.env.example` to `.env.local` and set:
+
+- `BETTER_AUTH_SECRET`: a persistent random secret of at least 32 characters;
+  generate one with `openssl rand -base64 32`.
+- `BETTER_AUTH_URL`: the exact public origin, e.g. `https://dash.example.com`.
+  HTTPS is required for passkeys on phones and other remote devices;
+  `http://localhost:3000` works for local development. An HTTP LAN IP will not work.
+
+For Docker/Dokploy, supply these as runtime environment variables and keep the
+existing `/app/data` volume. Choose a stable hostname before enrolling passkeys:
+credentials are tied to that hostname. No Apple developer account or native iOS app
+is needed for Face ID through browser passkeys.
+
+Database migrations run automatically. Existing usernames and bcrypt password
+hashes are preserved; old sessions expire, so sign in with your existing password
+once after upgrading, then add a passkey. Apps and settings are retained. Account
+email identifiers are internal placeholders; this app does not send email or offer
+email recovery. Back up the database volume and retain your password for recovery.

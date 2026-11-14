@@ -1,35 +1,83 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { useActionState } from "react";
-import { Eye, EyeOff } from "lucide-react";
-import { loginUser } from "@actions/authModule";
+import { useRef, useState, type FormEvent } from "react";
+import { Fingerprint, Eye, EyeOff } from "lucide-react";
+import { authClient } from "@/lib/auth-client";
 import AuthCard from "../AuthCard";
 
 export default function LoginForm() {
-  const [state, formAction, isPending] = useActionState(loginUser, {});
+  const [error, setError] = useState<string | null>(null);
+  const [isPending, setIsPending] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [passkeyPending, setPasskeyPending] = useState(false);
+  const [passkeyError, setPasskeyError] = useState<string | null>(null);
+
+  async function signInWithPasskey() {
+    if (!window.isSecureContext || !window.PublicKeyCredential) {
+      setPasskeyError("Passkeys require HTTPS (or localhost) and a supported browser. You can still use your password.");
+      return;
+    }
+    setPasskeyPending(true);
+    setPasskeyError(null);
+    try {
+      const result = await authClient.signIn.passkey();
+      if (result.error) {
+        setPasskeyError(result.error.message || "Passkey sign-in was cancelled or failed. Try again or use your password.");
+      } else {
+        window.location.assign("/");
+      }
+    } catch {
+      setPasskeyError("Could not sign in with a passkey. Try again or use your password.");
+    } finally {
+      setPasskeyPending(false);
+    }
+  }
+
   const passwordRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    if (state.error && passwordRef.current) {
-      passwordRef.current.value = "";
+  async function signInWithPassword(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    setIsPending(true);
+    setError(null);
+    try {
+      const result = await authClient.signIn.username({
+        username: String(form.get("name") ?? "").trim(),
+        password: String(form.get("password") ?? ""),
+      });
+      if (result.error) {
+        setError(result.error.status === 429 ? "Too many attempts. Please try again later." : "Invalid credentials");
+        if (passwordRef.current) passwordRef.current.value = "";
+      } else {
+        window.location.assign("/");
+      }
+    } catch {
+      setError("Could not sign in. Please try again.");
+    } finally {
+      setIsPending(false);
     }
-  }, [state.error]);
+  }
 
   return (
     <AuthCard
       title="Welcome back"
       subtitle="Sign in to open your dashboard"
     >
-      <form action={formAction} className="flex flex-col gap-5">
-        {state.error && (
+      <button type="button" onClick={() => void signInWithPasskey()} disabled={passkeyPending || isPending}
+        className="btn btn-outline mb-3 w-full rounded-xl">
+        <Fingerprint className="h-5 w-5" aria-hidden="true" />
+        {passkeyPending ? "Waiting for your device…" : "Sign in with a passkey"}
+      </button>
+      <p className="mb-5 text-center text-xs text-base-content/60">Use Face ID, Touch ID, a device PIN, or a security key. Add your first passkey in Settings.</p>
+      {passkeyError && <p role="alert" className="mb-4 text-sm text-error">{passkeyError}</p>}
+      <form onSubmit={signInWithPassword} className="flex flex-col gap-5">
+        {error && (
           <p
             role="alert"
             aria-live="polite"
             className="flex items-center gap-2 rounded-xl border border-error/30 bg-error/10 px-4 py-3 text-sm text-error animate-in fade-in slide-in-from-top-1"
           >
-            {state.error}
+            {error}
           </p>
         )}
 
@@ -77,7 +125,7 @@ export default function LoginForm() {
 
         <button
           type="submit"
-          disabled={isPending}
+          disabled={isPending || passkeyPending}
           className="btn btn-primary mt-1 w-full rounded-xl text-base-content transition-all"
         >
           {isPending ? (

@@ -1,91 +1,84 @@
-import { cookies } from "next/headers";
-import { eq } from "drizzle-orm";
+import { headers } from "next/headers";
+import { betterAuth } from "better-auth/minimal";
+import { drizzleAdapter } from "better-auth/adapters/drizzle";
+import { nextCookies } from "better-auth/next-js";
+import { username } from "better-auth/plugins";
+import { passkey } from "@better-auth/passkey";
 import bcrypt from "bcryptjs";
-import { db } from "@/db/client";
-import { sessions, users } from "@/db/schema";
+import { db, getDb } from "@/db/client";
+import { accounts, passkeys, sessions, users, verifications } from "@/db/schema";
 
-export const SESSION_COOKIE = "topdash_session";
+const baseURL = process.env.BETTER_AUTH_URL ?? "http://localhost:3000";
 
-const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
-
-export async function hashPassword(password: string): Promise<string> {
-  return bcrypt.hash(password, 10);
+// Construct lazily: builds don't need a database or the production secret.
+function createAuth() {
+  if (process.env.NODE_ENV === "production" && !process.env.BETTER_AUTH_URL) {
+    throw new Error("BETTER_AUTH_URL is required in production");
+  }
+  let origin: URL;
+  try {
+    origin = new URL(baseURL);
+  } catch {
+    throw new Error("BETTER_AUTH_URL must be an absolute URL");
+  }
+  return betterAuth({
+    appName: "topDash",
+    baseURL,
+    advanced: { disableOriginCheck: false },
+    database: drizzleAdapter(getDb(), {
+      provider: "sqlite",
+      schema: { user: users, session: sessions, account: accounts, verification: verifications, passkey: passkeys },
+    }),
+    emailAndPassword: {
+      enabled: true,
+      disableSignUp: true,
+      minPasswordLength: 8,
+      maxPasswordLength: 128,
+      // Preserve existing bcrypt credentials during the migration.
+      password: {
+        hash: (password) => bcrypt.hash(password, 12),
+        verify: ({ password, hash }) => bcrypt.compare(password, hash),
+      },
+    },
+    session: { expiresIn: 60 * 60 * 24 * 30 },
+    plugins: [
+      username({
+        minUsernameLength: 1,
+        maxUsernameLength: 64,
+        usernameNormalization: false,
+        usernameValidator: (value) => value.trim().length > 0,
+      }),
+      passkey({
+        rpName: "topDash",
+        rpID: origin.hostname,
+        origin: origin.origin,
+        authenticatorSelection: { residentKey: "required", userVerification: "required" },
+      }),
+      nextCookies(),
+    ],
+  });
 }
 
-export async function verifyPassword(
-  password: string,
-  passwordHash: string
-): Promise<boolean> {
-  return bcrypt.compare(password, passwordHash);
+let instance: ReturnType<typeof createAuth> | undefined;
+export async function getAuth() {
+  await db();
+  instance ??= createAuth();
+  return instance;
 }
 
 export async function getUserCount(): Promise<number> {
-  const database = await db();
-  return database.$count(users);
+  return (await db()).$count(users);
 }
 
 export async function getSessionUser() {
-  const cookieStore = await cookies();
-  const token = cookieStore.get(SESSION_COOKIE)?.value;
-  if (!token) return null;
-
-  const database = await db();
-  const [session] = await database
-    .select()
-    .from(sessions)
-    .where(eq(sessions.id, token));
-
-  if (!session) return null;
-
-  if (session.expiresAt.getTime() < Date.now()) {
-    await database.delete(sessions).where(eq(sessions.id, token));
-    return null;
-  }
-
-  const [user] = await database
-    .select()
-    .from(users)
-    .where(eq(users.id, session.userId));
-
-  return user ?? null;
+  const auth = await getAuth();
+  const session = await auth.api.getSession({ headers: await headers() });
+  return session?.user ?? null;
 }
 
-export async function requireUser() {
-  const user = await getSessionUser();
-  if (!user) return null;
-  return user;
-}
-
-export async function createSession(userId: string): Promise<string> {
-  const token = crypto.randomUUID();
-  const now = new Date();
-
-  const database = await db();
-  await database.insert(sessions).values({
-    id: token,
-    userId,
-    createdAt: now,
-    expiresAt: new Date(now.getTime() + SESSION_TTL_MS),
-  });
-
-  const cookieStore = await cookies();
-  cookieStore.set(SESSION_COOKIE, token, {
-    httpOnly: true,
-    sameSite: "lax",
-    path: "/",
-    secure: process.env.NODE_ENV === "production",
-    maxAge: SESSION_TTL_MS / 1000,
-  });
-
-  return token;
-}
+export const requireUser = getSessionUser;
 
 export async function destroySession(): Promise<void> {
-  const cookieStore = await cookies();
-  const token = cookieStore.get(SESSION_COOKIE)?.value;
-  if (token) {
-    const database = await db();
-    await database.delete(sessions).where(eq(sessions.id, token));
-  }
-  cookieStore.delete(SESSION_COOKIE);
+  const auth = await getAuth();
+  await auth.api.signOut({ headers: await headers() });
 }

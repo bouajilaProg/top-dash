@@ -1,11 +1,12 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { eq } from "drizzle-orm";
+import { headers } from "next/headers";
+import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { db } from "@/db/client";
-import { users } from "@/db/schema";
-import { createSession, getUserCount, hashPassword } from "@/lib/auth";
+import { accounts, users } from "@/db/schema";
+import { getAuth, getUserCount } from "@/lib/auth";
 
 export interface AuthState {
   error?: string;
@@ -52,22 +53,28 @@ export async function setupUser(
   const { name, password } = parsed.data;
 
   const database = await db();
-  await database.insert(users).values({
-    id: crypto.randomUUID(),
-    name,
-    passwordHash: await hashPassword(password),
-    createdAt: new Date(),
+  const id = crypto.randomUUID();
+  const now = new Date();
+  const passwordHash = await bcrypt.hash(password, 12);
+  const created = await database.transaction(async (tx) => {
+    // Check again within the write transaction to keep setup single-account.
+    if ((await tx.$count(users)) > 0) return false;
+    await tx.insert(users).values({
+      id, name, username: name, displayUsername: name,
+      email: `${id}@topdash.invalid`, createdAt: now, updatedAt: now,
+    });
+    await tx.insert(accounts).values({
+      id: crypto.randomUUID(), accountId: id, providerId: "credential",
+      userId: id, password: passwordHash, createdAt: now, updatedAt: now,
+    });
+    return true;
   });
+  if (!created) return { error: "Setup has already been completed" };
 
-  const [user] = await database
-    .select({ id: users.id })
-    .from(users)
-    .where(eq(users.name, name));
-
-  if (!user) {
-    return { error: "Failed to create account" };
-  }
-
-  await createSession(user.id);
+  const auth = await getAuth();
+  await auth.api.signInUsername({
+    body: { username: name, password },
+    headers: await headers(),
+  });
   redirect("/");
 }

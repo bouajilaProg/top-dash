@@ -15,6 +15,7 @@
     "start:docker": "docker run -p 3000:3000 top-dash:latest"
   },
   "dependencies": {
+    "@better-auth/passkey": "^1.7.23",
     "@dnd-kit/core": "^6.3.1",
     "@dnd-kit/react": "^0.5.0",
     "@dnd-kit/sortable": "^10.0.0",
@@ -22,6 +23,7 @@
     "@ebay/nice-modal-react": "^1.2.13",
     "@libsql/client": "^0.17.4",
     "bcryptjs": "^3.0.3",
+    "better-auth": "^1.7.23",
     "daisyui": "^5.6.3",
     "drizzle-orm": "^0.45.2",
     "lucide-react": "^1.21.0",
