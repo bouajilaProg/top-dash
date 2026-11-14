@@ -1,0 +1,20 @@
+import { eq } from "drizzle-orm";
+import { requireUser } from "@/lib/auth";
+import { db } from "@/db/client";
+import { apps } from "@/db/schema";
+import { toApp } from "@/db/apps";
+import { checkAppHealth } from "@/lib/check-app-health";
+
+export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
+  if (!(await requireUser())) return Response.json({ error: "Not authenticated" }, { status: 401 });
+  const origin = new URL(process.env.BETTER_AUTH_URL ?? request.url).origin;
+  if (request.headers.get("origin") !== origin) {
+    return Response.json({ error: "Invalid origin" }, { status: 403 });
+  }
+  const { id } = await context.params;
+  const [row] = await (await db()).select().from(apps).where(eq(apps.id, id));
+  if (!row) return Response.json({ error: "App not found" }, { status: 404 });
+  const config = toApp(row).healthCheck;
+  if (!config) return Response.json({ error: "Health check disabled" }, { status: 409 });
+  return Response.json(await checkAppHealth(id, config), { headers: { "Cache-Control": "no-store" } });
+}

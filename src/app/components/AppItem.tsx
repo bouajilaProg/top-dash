@@ -2,6 +2,7 @@
 
 import { useCallback, useState } from "react";
 import { Pencil, Trash2 } from "lucide-react";
+import type { HealthStatus } from "@/lib/health-check";
 import type { App } from "@/static/MockData";
 import { deleteApp } from "@actions/appModule";
 import AppContextMenu, { type MenuPosition } from "./AppContextMenu";
@@ -14,11 +15,12 @@ import { openModal } from "./modals/modals";
 
 interface AppItemProps {
   app: App;
+  healthStatus?: HealthStatus;
   onDeleted: () => void;
   onEdited: () => void;
 }
 
-export default function AppItem({ app, onDeleted, onEdited }: AppItemProps) {
+export default function AppItem({ app, healthStatus, onDeleted, onEdited }: AppItemProps) {
   const [menu, setMenu] = useState<MenuPosition | null>(null);
 
   const {
@@ -39,10 +41,12 @@ export default function AppItem({ app, onDeleted, onEdited }: AppItemProps) {
     delayMs: LONG_PRESS_MS,
   });
 
+  const launchBlocked = !!app.healthCheck && healthStatus !== "healthy";
+
   const handleClick = useCallback(() => {
-    if (consumeLongPress()) return;
+    if (consumeLongPress() || launchBlocked || isDragging) return;
     window.open(app.url, "_blank", "noopener,noreferrer");
-  }, [app.url, consumeLongPress]);
+  }, [app.url, consumeLongPress, launchBlocked, isDragging]);
 
   const handleContextMenu = useCallback((e: React.MouseEvent) => {
     e.preventDefault();
@@ -86,7 +90,10 @@ export default function AppItem({ app, onDeleted, onEdited }: AppItemProps) {
         <button
           type="button"
           onClick={handleClick}
-          className="flex flex-col items-center justify-start gap-2 md:gap-2.5 focus-visible:outline-none"
+          aria-disabled={launchBlocked}
+          aria-label={`${app.name}${launchBlocked ? healthStatus === "unhealthy" ? " — unavailable" : " — checking availability" : ""}`}
+          title={launchBlocked ? "Launch unavailable. You can still drag, right-click, or long-press to edit." : app.name}
+          className={`flex flex-col items-center justify-start gap-2 md:gap-2.5 focus-visible:outline-none ${launchBlocked ? "grayscale opacity-45" : ""}`}
         >
           <div
             style={app.bgColor ? { backgroundColor: app.bgColor } : undefined}
@@ -98,6 +105,9 @@ export default function AppItem({ app, onDeleted, onEdited }: AppItemProps) {
           <span className="w-16 md:w-[5.5rem] lg:w-[7rem] text-center text-[9px] md:text-[11px] lg:text-sm font-medium leading-tight text-base-content/80 line-clamp-2">
             {app.name}
           </span>
+          {app.healthCheck && <span className="text-[9px] text-base-content/60">
+            {healthStatus === "healthy" ? "Online" : healthStatus === "unhealthy" ? "Unavailable" : "Checking…"}
+          </span>}
         </button>
       </div>
       {menu && (

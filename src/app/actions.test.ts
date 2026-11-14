@@ -4,6 +4,7 @@ import { getSetting, setSetting } from "@actions/settingsModule";
 import { setupUser, logout } from "@actions/authModule";
 import { db } from "@/db/client";
 import { accounts, apps, passkeys, sessions, users, verifications } from "@/db/schema";
+import { POST as checkHealth } from "@/app/api/apps/[id]/health/route";
 import { getAuth } from "@/lib/auth";
 import bcrypt from "bcryptjs";
 
@@ -153,6 +154,42 @@ describe("app actions (authenticated)", () => {
     expect(result.app?.icon).toEqual({ type: "icon", name: "Github" });
   });
 
+  it("persists and disables individual health check settings", async () => {
+    const form = new FormData();
+    form.set("id", "portfolio"); form.set("name", "Portfolio");
+    form.set("url", "https://example.com"); form.set("bgColor", "#0ea5e9");
+    form.set("healthCheckEnabled", "true");
+    form.set("healthCheckUrl", "http://192.168.1.20:8080/health");
+    form.set("healthCheckMethod", "POST"); form.set("healthCheckInterval", "30");
+    const updated = await updateApp(form);
+    expect(updated.app?.healthCheck).toEqual({ url: "http://192.168.1.20:8080/health", method: "POST", intervalSeconds: 30 });
+    expect((await getApps()).find((app) => app.id === "portfolio")?.healthCheck).toEqual(updated.app?.healthCheck);
+    form.set("healthCheckInterval", "0");
+    expect((await updateApp(form)).success).toBe(false);
+    form.set("healthCheckInterval", "30"); form.set("healthCheckMethod", "DELETE");
+    expect((await updateApp(form)).success).toBe(false);
+    form.set("healthCheckEnabled", "false");
+    expect((await updateApp(form)).app?.healthCheck).toBeUndefined();
+  });
+
+  it("checks only saved settings and requires the dashboard origin", async () => {
+    const database = await db();
+    await database.update(apps).set({ healthCheckUrl: "https://example.com/health", healthCheckMethod: "POST", healthCheckInterval: 15 });
+    const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 503 }));
+    vi.stubGlobal("fetch", fetchMock);
+    const context = { params: Promise.resolve({ id: "portfolio" }) };
+    try {
+      const bad = await checkHealth(new Request("http://localhost:3000/api/apps/portfolio/health", { method: "POST", headers: { origin: "https://evil.example" } }), context);
+      expect(bad.status).toBe(403);
+      expect(fetchMock).not.toHaveBeenCalled();
+      const response = await checkHealth(new Request("http://localhost:3000/api/apps/portfolio/health", {
+        method: "POST", headers: { origin: "http://localhost:3000" }, body: JSON.stringify({ url: "https://attacker.example" }),
+      }), context);
+      expect(await response.json()).toMatchObject({ ok: false, status: 503 });
+      expect(fetchMock).toHaveBeenCalledWith("https://example.com/health", expect.objectContaining({ method: "POST" }));
+    } finally { vi.unstubAllGlobals(); }
+  });
+
   it("addApp rejects empty name", async () => {
     const formData = new FormData();
     formData.append("name", "");
@@ -286,6 +323,11 @@ describe("app actions (authenticated)", () => {
 describe("app actions (unauthenticated)", () => {
   beforeEach(async () => {
     await seedAppRows();
+  });
+
+  it("rejects unauthenticated health probes", async () => {
+    const result = await checkHealth(new Request("http://localhost:3000/api/apps/portfolio/health", { method: "POST" }), { params: Promise.resolve({ id: "portfolio" }) });
+    expect(result.status).toBe(401);
   });
 
   it("getApps returns an empty list", async () => {

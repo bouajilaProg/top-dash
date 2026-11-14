@@ -1,6 +1,7 @@
 "use server";
 
 import { eq } from "drizzle-orm";
+import { healthCheckFromForm, healthCheckSchema } from "@/lib/health-check";
 import { z } from "zod";
 import { getFaviconUrl, iconSelectionFromForm, iconSelectionSchema } from "@/lib/app-icons";
 import { validateUrlString } from "@/lib/validate";
@@ -19,6 +20,7 @@ const updateAppSchema = z.object({
     (val) => ({ message: validateUrlString(val).error ?? "Invalid URL" })
   ),
   icon: iconSelectionSchema,
+  healthCheck: healthCheckSchema.optional(),
   bgColor: z.string({ required_error: "Invalid color selection" }).refine(
     (val) => PRESET_COLORS.includes(val),
     "Invalid color selection"
@@ -35,6 +37,7 @@ export async function updateApp(formData: FormData): Promise<{ success: boolean;
     name: formData.get("name")?.toString(),
     url: formData.get("url")?.toString(),
     icon: iconSelectionFromForm(formData),
+    healthCheck: healthCheckFromForm(formData),
     bgColor: formData.get("bgColor")?.toString(),
   });
 
@@ -43,7 +46,7 @@ export async function updateApp(formData: FormData): Promise<{ success: boolean;
     return { success: false, error: firstError };
   }
 
-  const { id, name, url, icon: selection, bgColor } = parseResult.data;
+  const { id, name, url, icon: selection, bgColor, healthCheck } = parseResult.data;
 
   const database = await db();
   const [existing] = await database.select().from(apps).where(eq(apps.id, id));
@@ -61,6 +64,9 @@ export async function updateApp(formData: FormData): Promise<{ success: boolean;
       iconUrl: selection.iconType === "image" ? existing.iconUrl
         : selection.iconType === "favicon" ? getFaviconUrl(url) : null,
       bgColor,
+      healthCheckUrl: healthCheck?.url ?? null,
+      healthCheckMethod: healthCheck?.method ?? "GET",
+      healthCheckInterval: healthCheck?.intervalSeconds ?? 60,
     })
     .where(eq(apps.id, id));
 

@@ -21,6 +21,11 @@ export function toApp(row: AppRow): App {
     url: row.url,
     position: row.position,
     bgColor: row.bgColor ?? undefined,
+    ...(row.healthCheckUrl ? { healthCheck: {
+      url: row.healthCheckUrl,
+      method: row.healthCheckMethod === "POST" ? "POST" as const : "GET" as const,
+      intervalSeconds: row.healthCheckInterval,
+    } } : {}),
   };
 }
 
@@ -35,6 +40,9 @@ export function toAppRow(app: App): NewAppRow {
       url: app.url,
       position: app.position,
       bgColor: app.bgColor ?? null,
+      healthCheckUrl: app.healthCheck?.url ?? null,
+      healthCheckMethod: app.healthCheck?.method ?? "GET",
+      healthCheckInterval: app.healthCheck?.intervalSeconds ?? 60,
       createdAt: new Date(),
     };
   }
@@ -48,6 +56,9 @@ export function toAppRow(app: App): NewAppRow {
     url: app.url,
     position: app.position,
     bgColor: app.bgColor ?? null,
+    healthCheckUrl: app.healthCheck?.url ?? null,
+    healthCheckMethod: app.healthCheck?.method ?? "GET",
+    healthCheckInterval: app.healthCheck?.intervalSeconds ?? 60,
     createdAt: new Date(),
   };
 }

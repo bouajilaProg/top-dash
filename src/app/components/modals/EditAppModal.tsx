@@ -4,6 +4,8 @@ import { useState, useCallback, useEffect } from "react";
 import NiceModal, { useModal } from "@ebay/nice-modal-react";
 import { X } from "lucide-react";
 import type { App } from "@/static/MockData";
+import AppHealthSettings from "./AppHealthSettings";
+import { healthCheckSchema, type HealthCheck } from "@/lib/health-check";
 import AppAppearance from "./AppAppearance";
 import { validateTarget } from "@/lib/validate";
 import { updateApp } from "@actions/appModule";
@@ -24,13 +26,14 @@ export default NiceModal.create(({ app, onEdited }: { app: App; onEdited: () => 
   const [domain, setDomain] = useState(initial.domain);
   const [selectedIcon, setSelectedIcon] = useState<App["icon"]>(app.icon);
   const [selectedColor, setSelectedColor] = useState(app.bgColor || "#0ea5e9");
+  const [healthCheck, setHealthCheck] = useState<HealthCheck | undefined>(app.healthCheck);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
   const fullUrl = protocol + domain;
 
   const urlCheck = validateTarget(protocol, domain);
-  const submitDisabled = submitting || !name.trim() || !urlCheck.ok;
+  const submitDisabled = submitting || !name.trim() || !urlCheck.ok || (!!healthCheck && !healthCheckSchema.safeParse(healthCheck).success);
 
   const handleClose = useCallback(() => {
     modal.remove();
@@ -51,6 +54,12 @@ export default NiceModal.create(({ app, onEdited }: { app: App; onEdited: () => 
     formData.append("iconType", selectedIcon.type);
     if (selectedIcon.type === "icon") formData.append("iconName", selectedIcon.name);
     formData.append("bgColor", selectedColor);
+    formData.append("healthCheckEnabled", String(!!healthCheck));
+    if (healthCheck) {
+      formData.append("healthCheckUrl", healthCheck.url);
+      formData.append("healthCheckMethod", healthCheck.method);
+      formData.append("healthCheckInterval", String(healthCheck.intervalSeconds));
+    }
 
     try {
       const result = await updateApp(formData);
@@ -65,7 +74,7 @@ export default NiceModal.create(({ app, onEdited }: { app: App; onEdited: () => 
     } finally {
       setSubmitting(false);
     }
-  }, [app.id, name, fullUrl, selectedIcon, selectedColor, urlCheck, onEdited, handleClose]);
+  }, [app.id, name, fullUrl, selectedIcon, selectedColor, healthCheck, urlCheck, onEdited, handleClose]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -137,6 +146,7 @@ export default NiceModal.create(({ app, onEdited }: { app: App; onEdited: () => 
 
             <AppAppearance icon={selectedIcon} appUrl={urlCheck.ok ? fullUrl : ""} color={selectedColor}
               onIconChange={setSelectedIcon} onColorChange={setSelectedColor} />
+            <AppHealthSettings value={healthCheck} onChange={setHealthCheck} appUrl={fullUrl} />
           </div>
         </div>
 

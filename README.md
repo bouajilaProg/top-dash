@@ -141,3 +141,24 @@ Add/Edit App includes a live preview, the existing Lucide icon picker, and backg
 colors. Choose an icon to override the favicon, or **Use site favicon** to switch
 back. Changing an app's URL updates its automatic favicon. Existing custom icons
 and images are kept when editing other fields. No third-party favicon service is used.
+
+## Per-app health checks
+
+In **Add/Edit App → Health check**, enable checks and configure an HTTP(S) URL,
+GET or POST, and an interval from 5 to 86400 seconds (default: 60). Existing apps
+have health checks disabled. POST requests have an empty body.
+
+Checks start when the dashboard opens and repeat while it remains open; browser
+background timer throttling can delay them. Checks run from the topDash server,
+so the configured URL must be reachable from that server/container, including any
+private network apps. Dashboard cookies and authorization headers are not forwarded.
+Only 2xx responses count as healthy; redirects are not followed. Network failures
+and the five-second timeout count as unhealthy.
+
+Apps show Checking, Online, or Unavailable. Launch is blocked until a successful
+check; unavailable apps turn gray but keep drag, right-click, and long-press editing.
+Checks continue after failures, and the app becomes clickable again after recovery.
+Turning checks off restores normal launching. The server shares in-flight requests
+and recent results per app/configuration to avoid duplicate checks within the configured
+interval in one server process. No checks run as a background service when the dashboard
+is closed. The database migration runs automatically and preserves app data.

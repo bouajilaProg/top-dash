@@ -1,3 +1,5 @@
+import type { HealthCheck } from "@/lib/health-check";
+
 export type AppIcon =
   | { type: "image"; url: string }
   | { type: "icon"; name: string }
@@ -10,6 +12,7 @@ export interface App {
   url: string;
   position: number;
   bgColor?: string;
+  healthCheck?: HealthCheck;
 }
 
 export const domainApps: App[] = [

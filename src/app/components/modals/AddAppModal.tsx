@@ -4,6 +4,8 @@ import { useState, useCallback, useEffect } from "react";
 import NiceModal, { useModal } from "@ebay/nice-modal-react";
 import type { AppIcon } from "@/static/MockData";
 import { X } from "lucide-react";
+import AppHealthSettings from "./AppHealthSettings";
+import { healthCheckSchema, type HealthCheck } from "@/lib/health-check";
 import AppAppearance from "./AppAppearance";
 import { validateTarget } from "@/lib/validate";
 import { addApp } from "@actions/appModule";
@@ -17,13 +19,14 @@ export default NiceModal.create(({ onAdded }: { onAdded: () => void }) => {
   const [protocol, setProtocol] = useState<Protocol>("https://");
   const [selectedIcon, setSelectedIcon] = useState<AppIcon>({ type: "favicon", url: "" });
   const [selectedColor, setSelectedColor] = useState("#0ea5e9");
+  const [healthCheck, setHealthCheck] = useState<HealthCheck | undefined>(undefined);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
   const fullUrl = protocol + domain;
 
   const urlCheck = validateTarget(protocol, domain);
-  const submitDisabled = submitting || !name.trim() || !urlCheck.ok;
+  const submitDisabled = submitting || !name.trim() || !urlCheck.ok || (!!healthCheck && !healthCheckSchema.safeParse(healthCheck).success);
 
   const handleClose = useCallback(() => {
     modal.remove();
@@ -51,6 +54,12 @@ export default NiceModal.create(({ onAdded }: { onAdded: () => void }) => {
     formData.append("iconType", selectedIcon.type);
     if (selectedIcon.type === "icon") formData.append("iconName", selectedIcon.name);
     formData.append("bgColor", selectedColor);
+    formData.append("healthCheckEnabled", String(!!healthCheck));
+    if (healthCheck) {
+      formData.append("healthCheckUrl", healthCheck.url);
+      formData.append("healthCheckMethod", healthCheck.method);
+      formData.append("healthCheckInterval", String(healthCheck.intervalSeconds));
+    }
 
     try {
       const result = await addApp(formData);
@@ -65,7 +74,7 @@ export default NiceModal.create(({ onAdded }: { onAdded: () => void }) => {
     } finally {
       setSubmitting(false);
     }
-  }, [name, fullUrl, selectedIcon, selectedColor, urlCheck, onAdded, handleClose]);
+  }, [name, fullUrl, selectedIcon, selectedColor, healthCheck, urlCheck, onAdded, handleClose]);
 
   return (
     <div
@@ -146,6 +155,7 @@ export default NiceModal.create(({ onAdded }: { onAdded: () => void }) => {
 
             <AppAppearance icon={selectedIcon} appUrl={urlCheck.ok ? fullUrl : ""} color={selectedColor}
               onIconChange={setSelectedIcon} onColorChange={setSelectedColor} />
+            <AppHealthSettings value={healthCheck} onChange={setHealthCheck} appUrl={fullUrl} />
           </div>
         </div>
 

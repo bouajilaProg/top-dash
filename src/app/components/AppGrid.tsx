@@ -13,6 +13,7 @@ import {
   DragOverlay,
 } from "@dnd-kit/core";
 
+import { useAppHealth } from "@/hooks/useAppHealth";
 import GridItem from "./GridItem";
 import AppItem from "./AppItem";
 import type { App } from "@/static/MockData";
@@ -36,6 +37,7 @@ export default function AppGrid({
   onEdited,
   onReorder,
 }: AppGridProps) {
+  const health = useAppHealth(apps);
   const cellCount = cols * minRows;
   const [activeId, setActiveId] = useState<string | null>(null);
 
@@ -179,6 +181,7 @@ export default function AppGrid({
           <GridItem
             key={`slot-${i}`}
             app={app}
+            healthStatus={app ? health[app.id] : undefined}
             index={i}
             onDeleted={onDeleted}
             onEdited={onEdited}
@@ -190,6 +193,7 @@ export default function AppGrid({
         {activeApp ? (
           <AppItem
             app={activeApp}
+            healthStatus={health[activeApp.id]}
             onDeleted={onDeleted}
             onEdited={onEdited}
           />

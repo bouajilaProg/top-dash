@@ -39,6 +39,9 @@ export const apps = sqliteTable("apps", {
   url: text("url").notNull(),
   position: integer("position").notNull().default(0),
   bgColor: text("bg_color"),
+  healthCheckUrl: text("health_check_url"),
+  healthCheckMethod: text("health_check_method").notNull().default("GET"),
+  healthCheckInterval: integer("health_check_interval").notNull().default(60),
   createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
 });
 
