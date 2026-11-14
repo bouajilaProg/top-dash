@@ -129,3 +129,15 @@ hashes are preserved; old sessions expire, so sign in with your existing passwor
 once after upgrading, then add a passkey. Apps and settings are retained. Account
 email identifiers are internal placeholders; this app does not send email or offer
 email recovery. Back up the database volume and retain your password for recovery.
+
+## App icons
+
+New apps default to **Use site favicon**. topDash loads `/favicon.ico` from the
+app's origin directly in your browser (preserving its protocol and port). A globe
+placeholder appears while loading or if the favicon is missing, blocked, or invalid.
+Sites that only declare an icon at a different path use the placeholder.
+
+Add/Edit App includes a live preview, the existing Lucide icon picker, and background
+colors. Choose an icon to override the favicon, or **Use site favicon** to switch
+back. Changing an app's URL updates its automatic favicon. Existing custom icons
+and images are kept when editing other fields. No third-party favicon service is used.

@@ -2,8 +2,9 @@
 
 import { eq } from "drizzle-orm";
 import { z } from "zod";
+import { getFaviconUrl, iconSelectionFromForm, iconSelectionSchema } from "@/lib/app-icons";
 import { validateUrlString } from "@/lib/validate";
-import { PRESELECTED_ICONS, PRESET_COLORS } from "@/static/COSTANTS";
+import { PRESET_COLORS } from "@/static/COSTANTS";
 import { type App } from "@/static/MockData";
 import { db } from "@/db/client";
 import { apps } from "@/db/schema";
@@ -17,10 +18,7 @@ const updateAppSchema = z.object({
     (val) => validateUrlString(val).ok,
     (val) => ({ message: validateUrlString(val).error ?? "Invalid URL" })
   ),
-  iconName: z.string({ required_error: "Invalid icon selection" }).refine(
-    (val) => PRESELECTED_ICONS.includes(val),
-    "Invalid icon selection"
-  ),
+  icon: iconSelectionSchema,
   bgColor: z.string({ required_error: "Invalid color selection" }).refine(
     (val) => PRESET_COLORS.includes(val),
     "Invalid color selection"
@@ -36,7 +34,7 @@ export async function updateApp(formData: FormData): Promise<{ success: boolean;
     id: formData.get("id")?.toString(),
     name: formData.get("name")?.toString(),
     url: formData.get("url")?.toString(),
-    iconName: formData.get("iconName")?.toString(),
+    icon: iconSelectionFromForm(formData),
     bgColor: formData.get("bgColor")?.toString(),
   });
 
@@ -45,17 +43,23 @@ export async function updateApp(formData: FormData): Promise<{ success: boolean;
     return { success: false, error: firstError };
   }
 
-  const { id, name, url, iconName, bgColor } = parseResult.data;
+  const { id, name, url, icon: selection, bgColor } = parseResult.data;
 
   const database = await db();
+  const [existing] = await database.select().from(apps).where(eq(apps.id, id));
+  if (!existing) return { success: false, error: "App not found" };
+  if (selection.iconType === "image" && existing.iconType !== "image") {
+    return { success: false, error: "Invalid icon selection" };
+  }
   const result = await database
     .update(apps)
     .set({
       name,
       url,
-      iconType: "icon",
-      iconName,
-      iconUrl: null,
+      iconType: selection.iconType,
+      iconName: selection.iconType === "icon" ? selection.iconName : null,
+      iconUrl: selection.iconType === "image" ? existing.iconUrl
+        : selection.iconType === "favicon" ? getFaviconUrl(url) : null,
       bgColor,
     })
     .where(eq(apps.id, id));

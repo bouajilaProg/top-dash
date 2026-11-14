@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { icons, LucideProps, Pencil, Trash2, CirclePlus } from "lucide-react";
+import { Pencil, Trash2 } from "lucide-react";
 import type { App } from "@/static/MockData";
 import { deleteApp } from "@actions/appModule";
 import AppContextMenu, { type MenuPosition } from "./AppContextMenu";
@@ -9,29 +9,8 @@ import { useMobileLongPress } from "@/hooks/useMobileLongPress";
 import { useDraggable } from "@dnd-kit/core";
 
 import { LONG_PRESS_MS } from "@/static/COSTANTS";
+import AppIconView from "./AppIconView";
 import { openModal } from "./modals/modals";
-
-function AppIconView({ icon }: { icon: App["icon"] }) {
-  const iconClasses = "h-7 w-7 md:h-10 md:w-10 lg:h-12 lg:w-12";
-
-  if (icon.type === "image") {
-    return (
-      <img
-        src={icon.url}
-        alt="app image"
-        className={`${iconClasses} object-contain`}
-        draggable={false}
-      />
-    );
-  }
-
-  if (icon.type === "icon") {
-    const LucideIcon = (icons as Record<string, (props: LucideProps) => React.ReactElement>)[icon.name] ?? CirclePlus;
-    return <LucideIcon className={iconClasses} strokeWidth={1.5} />;
-  }
-
-  return <CirclePlus className={iconClasses} strokeWidth={1.5} />;
-}
 
 interface AppItemProps {
   app: App;
@@ -114,7 +93,7 @@ export default function AppItem({ app, onDeleted, onEdited }: AppItemProps) {
             className="flex h-14 w-14 md:h-20 md:w-20 lg:h-24 lg:w-24 items-center justify-center rounded-xl md:rounded-2xl lg:rounded-3xl shadow-sm transition-all duration-200 group-hover:scale-105 group-hover:shadow-md focus-visible:ring-2 focus-visible:ring-primary"
             data-bg={app.bgColor ? "custom" : "default"}
           >
-            <AppIconView icon={app.icon} />
+            <AppIconView icon={app.icon} appUrl={app.url} />
           </div>
           <span className="w-16 md:w-[5.5rem] lg:w-[7rem] text-center text-[9px] md:text-[11px] lg:text-sm font-medium leading-tight text-base-content/80 line-clamp-2">
             {app.name}

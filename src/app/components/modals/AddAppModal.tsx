@@ -2,38 +2,20 @@
 
 import { useState, useCallback, useEffect } from "react";
 import NiceModal, { useModal } from "@ebay/nice-modal-react";
-import { icons, X } from "lucide-react";
+import type { AppIcon } from "@/static/MockData";
+import { X } from "lucide-react";
+import AppAppearance from "./AppAppearance";
 import { validateTarget } from "@/lib/validate";
 import { addApp } from "@actions/appModule";
 
-const PRESELECTED_ICONS = [
-  "Briefcase", "FileText", "Layers", "CircleUser", "LayoutDashboard",
-  "Shield", "Activity", "HardDrive", "Globe", "Github",
-  "Mail", "Calendar", "BookOpen", "Code", "Terminal",
-  "Database", "Cloud", "Wifi", "ShoppingCart", "PenTool",
-];
-
-const PRESET_COLORS = [
-  "#0ea5e9", "#8b5cf6", "#ec4899", "#f59e0b",
-  "#10b981", "#ef4444", "#6366f1", "#14b8a6",
-];
-
 type Protocol = "https://" | "http://" | "";
-
-const iconClasses = "h-5 w-5";
-
-function IconPreview({ name }: { name: string }) {
-  const Icon = (icons as Record<string, React.ComponentType<{ className?: string }>>)[name];
-  if (!Icon) return <div className={iconClasses} />;
-  return <Icon className={iconClasses} />;
-}
 
 export default NiceModal.create(({ onAdded }: { onAdded: () => void }) => {
   const modal = useModal();
   const [name, setName] = useState("");
   const [domain, setDomain] = useState("");
   const [protocol, setProtocol] = useState<Protocol>("https://");
-  const [selectedIcon, setSelectedIcon] = useState("Globe");
+  const [selectedIcon, setSelectedIcon] = useState<AppIcon>({ type: "favicon", url: "" });
   const [selectedColor, setSelectedColor] = useState("#0ea5e9");
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -66,7 +48,8 @@ export default NiceModal.create(({ onAdded }: { onAdded: () => void }) => {
     const formData = new FormData();
     formData.append("name", name);
     formData.append("url", fullUrl);
-    formData.append("iconName", selectedIcon);
+    formData.append("iconType", selectedIcon.type);
+    if (selectedIcon.type === "icon") formData.append("iconName", selectedIcon.name);
     formData.append("bgColor", selectedColor);
 
     try {
@@ -161,51 +144,8 @@ export default NiceModal.create(({ onAdded }: { onAdded: () => void }) => {
               )}
             </div>
 
-            {/* Icon picker — vertical scroll area */}
-            <div>
-              <label className="mb-2 block text-sm font-medium text-neutral-700">
-                Icon
-              </label>
-              <div className="grid grid-cols-5 gap-2 sm:grid-cols-6">
-                {PRESELECTED_ICONS.map((iconName) => {
-                  const selected = selectedIcon === iconName;
-                  return (
-                    <button
-                      key={iconName}
-                      type="button"
-                      onClick={() => setSelectedIcon(iconName)}
-                      className={`flex h-10 items-center justify-center rounded-xl bg-neutral-100 text-neutral-500 transition-all hover:bg-neutral-200`}
-                      style={selected ? { color: selectedColor, boxShadow: `0 0 0 2px ${selectedColor}` } : undefined}
-                      title={iconName}
-                    >
-                      <IconPreview name={iconName} />
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Color picker */}
-            <div>
-              <label className="mb-2 block text-sm font-medium text-neutral-700">
-                Background Color
-              </label>
-              <div className="flex flex-wrap gap-3">
-                {PRESET_COLORS.map((color) => (
-                  <button
-                    key={color}
-                    type="button"
-                    onClick={() => setSelectedColor(color)}
-                    className={`h-9 w-9 rounded-full transition-all ${selectedColor === color
-                      ? "ring-2 ring-neutral-900 scale-110"
-                      : "hover:scale-105"
-                      }`}
-                    style={{ backgroundColor: color }}
-                    title={color}
-                  />
-                ))}
-              </div>
-            </div>
+            <AppAppearance icon={selectedIcon} appUrl={urlCheck.ok ? fullUrl : ""} color={selectedColor}
+              onIconChange={setSelectedIcon} onColorChange={setSelectedColor} />
           </div>
         </div>
 

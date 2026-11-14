@@ -123,6 +123,36 @@ describe("app actions (authenticated)", () => {
     expect(result.app!.icon).toEqual({ type: "icon", name: "Globe" });
   });
 
+  it("defaults to a favicon when no icon is selected and persists it", async () => {
+    const form = new FormData();
+    form.set("name", "Auto icon");
+    form.set("url", "https://example.com/nested/app");
+    form.set("bgColor", "#0ea5e9");
+    const result = await addApp(form);
+    expect(result.success).toBe(true);
+    expect(result.app?.icon).toEqual({ type: "favicon", url: "https://example.com/favicon.ico" });
+    expect((await getApps()).find((app) => app.id === result.app?.id)?.icon).toEqual(result.app?.icon);
+  });
+
+  it("switches between favicon and icon pack while updating the color and URL", async () => {
+    const form = new FormData();
+    form.set("id", "portfolio");
+    form.set("name", "Portfolio");
+    form.set("url", "http://192.168.1.20:8080/tools");
+    form.set("bgColor", "#ef4444");
+    form.set("iconType", "favicon");
+    let result = await updateApp(form);
+    expect(result.app?.icon).toEqual({ type: "favicon", url: "http://192.168.1.20:8080/favicon.ico" });
+    expect(result.app?.bgColor).toBe("#ef4444");
+    form.set("url", "https://example.com/new");
+    result = await updateApp(form);
+    expect(result.app?.icon).toEqual({ type: "favicon", url: "https://example.com/favicon.ico" });
+    form.set("iconType", "icon");
+    form.set("iconName", "Github");
+    result = await updateApp(form);
+    expect(result.app?.icon).toEqual({ type: "icon", name: "Github" });
+  });
+
   it("addApp rejects empty name", async () => {
     const formData = new FormData();
     formData.append("name", "");

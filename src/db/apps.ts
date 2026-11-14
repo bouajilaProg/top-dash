@@ -8,8 +8,10 @@ export function toApp(row: AppRow): App {
   let icon: App["icon"];
   if (row.iconType === "image" || row.iconType === "favicon") {
     icon = { type: row.iconType, url: row.iconUrl ?? "" };
+  } else if (row.iconName) {
+    icon = { type: "icon", name: row.iconName };
   } else {
-    icon = { type: "icon", name: row.iconName ?? "Globe" };
+    icon = { type: "favicon", url: "" };
   }
 
   return {

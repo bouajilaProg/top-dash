@@ -1,8 +1,9 @@
 "use server";
 
 import { z } from "zod";
+import { getFaviconUrl, iconSelectionFromForm, iconSelectionSchema } from "@/lib/app-icons";
 import { validateUrlString } from "@/lib/validate";
-import { PRESELECTED_ICONS, PRESET_COLORS } from "@/static/COSTANTS";
+import { PRESET_COLORS } from "@/static/COSTANTS";
 import { type App } from "@/static/MockData";
 import { db } from "@/db/client";
 import { apps } from "@/db/schema";
@@ -15,10 +16,7 @@ const addAppSchema = z.object({
     (val) => validateUrlString(val).ok,
     (val) => ({ message: validateUrlString(val).error ?? "Invalid URL" })
   ),
-  iconName: z.string({ required_error: "Invalid icon selection" }).refine(
-    (val) => PRESELECTED_ICONS.includes(val),
-    "Invalid icon selection"
-  ),
+  icon: iconSelectionSchema,
   bgColor: z.string({ required_error: "Invalid color selection" }).refine(
     (val) => PRESET_COLORS.includes(val),
     "Invalid color selection"
@@ -33,7 +31,7 @@ export async function addApp(formData: FormData): Promise<{ success: boolean; er
   const parseResult = addAppSchema.safeParse({
     name: formData.get("name")?.toString(),
     url: formData.get("url")?.toString(),
-    iconName: formData.get("iconName")?.toString(),
+    icon: iconSelectionFromForm(formData),
     bgColor: formData.get("bgColor")?.toString(),
   });
 
@@ -42,7 +40,9 @@ export async function addApp(formData: FormData): Promise<{ success: boolean; er
     return { success: false, error: firstError };
   }
 
-  const { name, url, iconName, bgColor } = parseResult.data;
+  const { name, url, icon: selection, bgColor } = parseResult.data;
+
+  if (selection.iconType === "image") return { success: false, error: "Invalid icon selection" };
 
   const database = await db();
   const positions = await database.select({ position: apps.position }).from(apps);
@@ -52,7 +52,9 @@ export async function addApp(formData: FormData): Promise<{ success: boolean; er
   const newApp: App = {
     id: crypto.randomUUID(),
     name,
-    icon: { type: "icon", name: iconName },
+    icon: selection.iconType === "icon"
+      ? { type: "icon", name: selection.iconName! }
+      : { type: "favicon", url: getFaviconUrl(url) ?? "" },
     url,
     position: maxPosition + 1,
     bgColor,
