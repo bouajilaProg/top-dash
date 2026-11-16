@@ -21,11 +21,19 @@ export default function AppEditor({ app, onSaved, onClose }: { app?: App; onSave
   const [url, setUrl] = useState(app?.url ?? "");
   const [icon, setIcon] = useState<AppIcon>(app?.icon ?? { type: "favicon", url: "" });
   const [color, setColor] = useState(app?.bgColor ?? "#0ea5e9");
-  const [healthCheck, setHealthCheck] = useState<HealthCheck | undefined>(app?.healthCheck);
+  const initialChecks: HealthCheck | HealthCheck[] | undefined = app?.healthChecks ?? app?.healthCheck;
+  const [healthChecks, setHealthChecks] = useState<HealthCheck | HealthCheck[] | undefined>(initialChecks);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const urlCheck = validateUrlString(url);
-  const valid = !!name.trim() && urlCheck.ok && (!healthCheck || healthCheckSchema.safeParse(healthCheck).success);
+  const checksArray = Array.isArray(healthChecks)
+    ? healthChecks
+    : healthChecks
+    ? [healthChecks]
+    : undefined;
+  const isEnabled = !!checksArray && checksArray.length > 0;
+  const validHealth = !isEnabled || checksArray.every((c) => healthCheckSchema.safeParse(c).success);
+  const valid = !!name.trim() && urlCheck.ok && validHealth;
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -39,11 +47,12 @@ export default function AppEditor({ app, onSaved, onClose }: { app?: App; onSave
     form.set("iconType", icon.type);
     if (icon.type === "icon") form.set("iconName", icon.name);
     form.set("bgColor", color);
-    form.set("healthCheckEnabled", String(!!healthCheck));
-    if (healthCheck) {
-      form.set("healthCheckUrl", healthCheck.url);
-      form.set("healthCheckMethod", healthCheck.method);
-      form.set("healthCheckInterval", String(healthCheck.intervalSeconds));
+    form.set("healthCheckEnabled", String(isEnabled));
+    if (isEnabled && checksArray && checksArray.length > 0) {
+      form.set("healthChecks", JSON.stringify(checksArray));
+      form.set("healthCheckUrl", checksArray[0].url);
+      form.set("healthCheckMethod", checksArray[0].method);
+      form.set("healthCheckInterval", String(checksArray[0].intervalSeconds));
     }
     try {
       const result = await (app ? updateApp(form) : addApp(form));
@@ -78,12 +87,12 @@ export default function AppEditor({ app, onSaved, onClose }: { app?: App; onSave
                 </Tab>
                 <Tab className="flex cursor-pointer items-center gap-1.5 pb-2.5 outline-none transition-colors border-b-2 border-transparent text-neutral-500 data-[selected]:border-neutral-900 data-[selected]:text-neutral-900 hover:text-neutral-700 focus-visible:text-neutral-900">
                   <span>Health check</span>
-                  {healthCheck && (
+                  {isEnabled && (
                     <span className="inline-block h-1.5 w-1.5 rounded-full bg-primary" aria-label="Health check enabled" />
                   )}
                 </Tab>
               </TabList>
-              <TabPanels className="flex-1 overflow-hidden p-6">
+              <TabPanels className="flex-1 overflow-y-auto p-6">
                 <TabPanel unmount={false} className="space-y-4 focus:outline-none">
                   <section className="space-y-3" aria-labelledby={`${id}-general`}>
                     <h3 id={`${id}-general`} className="text-sm font-semibold">General</h3>
@@ -101,7 +110,7 @@ export default function AppEditor({ app, onSaved, onClose }: { app?: App; onSave
                   <AppAppearance icon={icon} appUrl={urlCheck.ok ? url : ""} color={color} onIconChange={setIcon} onColorChange={setColor} />
                 </TabPanel>
                 <TabPanel unmount={false} className="focus:outline-none">
-                  <AppHealthSettings value={healthCheck} onChange={setHealthCheck} appUrl={url} />
+                  <AppHealthSettings value={healthChecks} onChange={setHealthChecks} appUrl={url} />
                 </TabPanel>
               </TabPanels>
             </TabGroup>

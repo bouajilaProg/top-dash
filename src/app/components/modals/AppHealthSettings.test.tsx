@@ -25,3 +25,18 @@ it("shows the individual app's settings when enabled", () => {
   expect(html).toContain('value="90"');
   expect(html).not.toContain('disabled=""');
 });
+
+it("renders multiple endpoints and composed app badge when multiple checks are configured", () => {
+  const checks = [
+    { name: "Frontend", url: "https://app.example.com", method: "GET" as const, intervalSeconds: 60 },
+    { name: "API Gateway", url: "https://api.example.com/healthz", method: "GET" as const, intervalSeconds: 30 },
+  ];
+  const html = renderToStaticMarkup(<AppHealthSettings value={checks} onChange={() => {}} appUrl="https://app.example.com" />);
+  expect(html).toContain("Composed app (2 checks)");
+  expect(html).toContain('value="Frontend"');
+  expect(html).toContain('value="https://app.example.com"');
+  expect(html).toContain('value="API Gateway"');
+  expect(html).toContain('value="https://api.example.com/healthz"');
+  expect(html).toContain("Add composed service check");
+});
+

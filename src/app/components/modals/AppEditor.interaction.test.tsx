@@ -95,3 +95,41 @@ it("renders non-scrollable tabs for UI and health check and switches between the
   expect(healthTab.getAttribute("aria-selected")).toBe("true");
   expect(uiTab.getAttribute("aria-selected")).toBe("false");
 });
+
+it("saves composed app with multiple health checks properly", async () => {
+  vi.mocked(addApp).mockResolvedValueOnce({ success: true, app });
+  const saved = vi.fn();
+  render(<AppEditor onSaved={saved} onClose={vi.fn()} />);
+
+  // Fill in required name and URL
+  fireEvent.change(screen.getByLabelText("App name"), { target: { value: "Fullstack App" } });
+  fireEvent.change(screen.getByLabelText("Website URL"), { target: { value: "https://app.example.com" } });
+
+  // Switch to Health check tab
+  fireEvent.click(screen.getByRole("tab", { name: /Health check/i }));
+
+  // Enable health checks
+  const toggle = screen.getByRole("switch");
+  fireEvent.click(toggle);
+
+  // Add composed service check
+  const addServiceButton = screen.getByRole("button", { name: /Add composed service check/i });
+  fireEvent.click(addServiceButton);
+
+  // Set the second service's URL
+  const inputs = screen.getAllByPlaceholderText("https://app.example.com/health");
+  expect(inputs).toHaveLength(2);
+  fireEvent.change(inputs[1], { target: { value: "https://api.example.com/health" } });
+
+  // Submit
+  fireEvent.click(screen.getByRole("button", { name: "Add app" }));
+  await waitFor(() => expect(saved).toHaveBeenCalledOnce());
+
+  const formData = vi.mocked(addApp).mock.calls[0][0];
+  expect(formData.get("healthCheckEnabled")).toBe("true");
+  const parsedChecks = JSON.parse(formData.get("healthChecks") as string);
+  expect(parsedChecks).toHaveLength(2);
+  expect(parsedChecks[0].url).toBe("https://app.example.com");
+  expect(parsedChecks[1].url).toBe("https://api.example.com/health");
+});
+
