@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+import { Portal, Transition } from "@headlessui/react";
 import type { LucideIcon } from "lucide-react";
 
 export interface MenuPosition {
@@ -61,32 +61,44 @@ export default function AppContextMenu({ position, items, onClose }: AppContextM
     };
   }, [onClose]);
 
-  return createPortal(
-    <div
-      ref={ref}
-      style={{ left: pos.x, top: pos.y }}
-      className="fixed z-[60] min-w-[11rem] overflow-hidden rounded-xl border border-black/10 bg-white p-1.5 shadow-2xl"
-    >
-      {items.map((item) => {
-        const Icon = item.icon;
-        return (
-          <button
-            key={item.label}
-            type="button"
-            onClick={() => {
-              item.onSelect();
-              onClose();
-            }}
-            className={`flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm transition-colors ${
-              item.danger ? "text-red-600 hover:bg-red-50" : "text-neutral-900 hover:bg-neutral-100"
-            }`}
-          >
-            <Icon className="h-4 w-4" />
-            {item.label}
-          </button>
-        );
-      })}
-    </div>,
-    document.body
+  return (
+    <Portal>
+      <Transition
+        show
+        appear
+        enter="transition ease-out duration-100"
+        enterFrom="opacity-0 scale-95"
+        enterTo="opacity-100 scale-100"
+        leave="transition ease-in duration-75"
+        leaveFrom="opacity-100 scale-100"
+        leaveTo="opacity-0 scale-95"
+      >
+        <div
+          ref={ref}
+          style={{ left: pos.x, top: pos.y }}
+          className="fixed z-[60] min-w-[11rem] overflow-hidden rounded-xl border border-black/10 bg-white p-1.5 shadow-2xl"
+        >
+          {items.map((item) => {
+            const Icon = item.icon;
+            return (
+              <button
+                key={item.label}
+                type="button"
+                onClick={() => {
+                  item.onSelect();
+                  onClose();
+                }}
+                className={`flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm transition-colors ${
+                  item.danger ? "text-red-600 hover:bg-red-50" : "text-neutral-900 hover:bg-neutral-100"
+                }`}
+              >
+                <Icon className="h-4 w-4" />
+                {item.label}
+              </button>
+            );
+          })}
+        </div>
+      </Transition>
+    </Portal>
   );
 }
