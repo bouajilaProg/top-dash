@@ -12,10 +12,14 @@ export default function AppHealthSettings({ value, onChange, appUrl }: {
     <section className="space-y-3 border-t border-neutral-200 pt-4" aria-labelledby={`${id}-heading`}>
       <label className="flex items-center justify-between text-sm font-medium text-neutral-700">
         <span id={`${id}-heading`}>Health check</span>
-        <input type="checkbox" className="toggle toggle-sm toggle-primary border-neutral-400 bg-neutral-200 text-neutral-500 checked:border-primary checked:bg-primary/10 checked:text-primary" checked={!!value}
-          onChange={(event) => onChange(event.target.checked ? {
-            url: /^https?:\/\//i.test(appUrl) ? appUrl : `https://${appUrl}`, method: "GET", intervalSeconds: 60,
-          } : undefined)} />
+        <span className="flex items-center gap-2">
+          <span aria-hidden="true" className="text-xs text-neutral-500">{value ? "On" : "Off"}</span>
+          <input type="checkbox" role="switch" aria-label="Health check for this app" aria-checked={!!value}
+            className="toggle toggle-sm toggle-primary border-neutral-400 bg-neutral-200 text-neutral-500 checked:border-primary checked:bg-primary/10 checked:text-primary" checked={!!value}
+            onChange={(event) => onChange(event.target.checked ? {
+              url: /^https?:\/\//i.test(appUrl) ? appUrl : `https://${appUrl}`, method: "GET", intervalSeconds: 60,
+            } : undefined)} />
+        </span>
       </label>
       {value && <>
         <label htmlFor={`${id}-url`} className="block text-xs font-medium text-neutral-700">Check URL</label>

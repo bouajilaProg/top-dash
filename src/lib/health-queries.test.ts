@@ -29,3 +29,11 @@ it("treats health API failures as errors instead of successful checks", async ()
 it("separates chart query ranges", () => {
   expect(availabilityOptions("app1", 1).queryKey).not.toEqual(availabilityOptions("app1", 24).queryKey);
 });
+
+it("gives different apps independent polling keys and intervals", () => {
+  const first = appHealthOptions("first", { url: "https://example.com/health", method: "GET", intervalSeconds: 10 });
+  const second = appHealthOptions("second", { url: "https://example.com/health", method: "POST", intervalSeconds: 90 });
+  expect(first.queryKey).not.toEqual(second.queryKey);
+  expect(first.refetchInterval).toBe(10000);
+  expect(second.refetchInterval).toBe(90000);
+});

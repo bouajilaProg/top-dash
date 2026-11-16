@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { icons, Globe, type LucideProps } from "lucide-react";
+import { Globe } from "lucide-react";
+import { appIconComponents } from "@/lib/icon-components";
 import type { AppIcon } from "@/static/MockData";
 import { getFaviconUrl } from "@/lib/app-icons";
 
@@ -25,7 +26,7 @@ export default function AppIconView({ icon, appUrl, className = "h-7 w-7 md:h-10
   icon: AppIcon; appUrl: string; className?: string;
 }) {
   if (icon.type === "icon") {
-    const Icon = (icons as Record<string, React.ComponentType<LucideProps>>)[icon.name] ?? Globe;
+    const Icon = appIconComponents[icon.name] ?? Globe;
     return <Icon className={className} strokeWidth={1.5} aria-hidden="true" />;
   }
   const src = icon.type === "favicon" ? getFaviconUrl(appUrl) : icon.url;

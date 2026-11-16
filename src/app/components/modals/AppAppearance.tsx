@@ -1,6 +1,7 @@
 "use client";
 
-import { icons } from "lucide-react";
+import { Globe } from "lucide-react";
+import { appIconComponents } from "@/lib/icon-components";
 import type { AppIcon } from "@/static/MockData";
 import { PRESELECTED_ICONS, PRESET_COLORS } from "@/static/COSTANTS";
 import AppIconView from "../AppIconView";
@@ -26,7 +27,7 @@ export default function AppAppearance({ icon, appUrl, color, onIconChange, onCol
         <p className="mb-3 text-xs text-neutral-500">Automatically loads the site’s favicon. If unavailable, a globe appears. Or choose an icon below.</p>
         <div className="grid grid-cols-5 gap-2 sm:grid-cols-6">
           {PRESELECTED_ICONS.map((name) => {
-            const Icon = icons[name as keyof typeof icons];
+            const Icon = appIconComponents[name] ?? Globe;
             const selected = icon.type === "icon" && icon.name === name;
             return (
               <button key={name} type="button" aria-label={name} aria-pressed={selected}

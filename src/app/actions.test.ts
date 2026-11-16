@@ -175,6 +175,27 @@ describe("app actions (authenticated)", () => {
     expect((await updateApp(form)).app?.healthCheck).toBeUndefined();
   });
 
+  it("keeps each app's health settings independent", async () => {
+    function settings(id: string, url: string, method: string, interval: string) {
+      const form = new FormData();
+      form.set("id", id); form.set("name", id); form.set("url", "https://example.com");
+      form.set("bgColor", "#0ea5e9"); form.set("healthCheckEnabled", "true");
+      form.set("healthCheckUrl", url); form.set("healthCheckMethod", method); form.set("healthCheckInterval", interval);
+      return form;
+    }
+    const first = settings("portfolio", "https://first.example.com/health", "GET", "10");
+    const second = settings("admin", "https://second.example.com/status", "POST", "90");
+    expect((await updateApp(first)).success).toBe(true);
+    expect((await updateApp(second)).success).toBe(true);
+    first.set("healthCheckEnabled", "false");
+    await updateApp(first);
+    const saved = await getApps();
+    expect(saved.find((app) => app.id === "portfolio")?.healthCheck).toBeUndefined();
+    expect(saved.find((app) => app.id === "admin")?.healthCheck).toEqual({
+      url: "https://second.example.com/status", method: "POST", intervalSeconds: 90,
+    });
+  });
+
   it("checks only saved settings and requires the dashboard origin", async () => {
     const database = await db();
     await database.update(apps).set({ healthCheckUrl: "https://example.com/health", healthCheckMethod: "POST", healthCheckInterval: 15 });
