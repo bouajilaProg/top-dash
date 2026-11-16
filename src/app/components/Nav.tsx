@@ -2,11 +2,10 @@
 
 import Link from "next/link";
 import { useFormStatus } from "react-dom";
-import { LoaderCircle, LogOut, Plus, Settings2 } from "lucide-react";
+import { LoaderCircle, LogOut, Settings2 } from "lucide-react";
 import { logout } from "@actions/authModule";
 
 interface NavProps {
-  onAdd: () => void;
   onSettings: () => void;
 }
 
@@ -23,7 +22,7 @@ function SignOutButton() {
   );
 }
 
-export default function Nav({ onAdd, onSettings }: NavProps) {
+export default function Nav({ onSettings }: NavProps) {
   return (
     <header className="relative z-20 shrink-0 border-b border-base-content/[0.06] bg-neutral/70 backdrop-blur-xl">
       <nav aria-label="Dashboard" className="mx-auto flex h-20 w-full max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 md:px-10">
@@ -32,11 +31,6 @@ export default function Nav({ onAdd, onSettings }: NavProps) {
         </Link>
 
         <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
-          <button type="button" onClick={onAdd} aria-label="Add app" title="Add app"
-            className="flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl bg-base-content px-3 text-sm font-medium text-neutral shadow-sm transition-colors hover:bg-base-content/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:px-3.5">
-            <Plus className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-            <span className="hidden sm:inline">Add app</span>
-          </button>
           <button type="button" onClick={onSettings} aria-label="Settings" title="Settings" className={utilityButton}>
             <Settings2 className="h-[18px] w-[18px]" strokeWidth={1.7} aria-hidden="true" />
           </button>

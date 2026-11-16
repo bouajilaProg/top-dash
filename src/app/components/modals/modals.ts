@@ -1,6 +1,7 @@
 import NiceModal from "@ebay/nice-modal-react";
 import type { App } from "@/static/MockData";
 import AddAppModal from "./AddAppModal";
+import DeleteAppModal from "./DeleteAppModal";
 import EditAppModal from "./EditAppModal";
 import AvailabilityModal from "./AvailabilityModal";
 import SettingsModal from "./SettingsModal";
@@ -14,6 +15,7 @@ export type SettingsModalProps = Record<string, never>;
 export type ModalRegistry = {
   "add-app-modal": AddAppModalProps;
   "edit-app-modal": EditAppModalProps;
+  "delete-app-modal": { app: App; onDeleted: () => void };
   "settings-modal": SettingsModalProps;
   "availability-modal": { app: App };
 };
@@ -26,6 +28,7 @@ export type ModalName = keyof ModalRegistry;
 export default function initNiceModal() {
   NiceModal.register("add-app-modal", AddAppModal);
   NiceModal.register("edit-app-modal", EditAppModal);
+  NiceModal.register("delete-app-modal", DeleteAppModal);
   NiceModal.register("settings-modal", SettingsModal);
   NiceModal.register("availability-modal", AvailabilityModal);
 }

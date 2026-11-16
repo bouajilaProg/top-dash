@@ -4,7 +4,6 @@ import { useCallback, useState } from "react";
 import { Activity, Pencil, Trash2 } from "lucide-react";
 import type { HealthStatus } from "@/lib/health-check";
 import type { App } from "@/static/MockData";
-import { deleteApp } from "@actions/appModule";
 import AppContextMenu, { type MenuPosition } from "./AppContextMenu";
 import { useMobileLongPress } from "@/hooks/useMobileLongPress";
 import { useDraggable } from "@dnd-kit/core";
@@ -66,12 +65,9 @@ export default function AppItem({ app, healthStatus, onDeleted, onEdited }: AppI
     openModal("edit-app-modal", { app, onEdited });
   }, [app, onEdited]);
 
-  const handleDelete = useCallback(async () => {
-    const formData = new FormData();
-    formData.append("id", app.id);
-    const result = await deleteApp(formData);
-    if (result.success) onDeleted();
-  }, [app.id, onDeleted]);
+  const handleDelete = useCallback(() => {
+    openModal("delete-app-modal", { app, onDeleted });
+  }, [app, onDeleted]);
 
   return (
     <>

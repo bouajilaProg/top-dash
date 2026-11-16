@@ -1,16 +1,21 @@
 "use client";
 
+import Image from "next/image";
 import { useState } from "react";
 import { Globe } from "lucide-react";
 import { appIconComponents } from "@/lib/icon-components";
 import type { AppIcon } from "@/static/MockData";
 import { getFaviconUrl } from "@/lib/app-icons";
 
+function FallbackIcon({ className }: { className: string }) {
+  return <Image src="/icons/app-placeholder.webp" width={64} height={64} alt="" className={`${className} object-contain`} draggable={false} />;
+}
+
 function RemoteIcon({ src, className }: { src: string; className: string }) {
   const [status, setStatus] = useState<"loading" | "loaded" | "failed">("loading");
   return (
     <span className={`relative inline-flex items-center justify-center ${className}`}>
-      {status !== "loaded" && <Globe className="h-full w-full" strokeWidth={1.5} aria-hidden="true" />}
+      {status !== "loaded" && <FallbackIcon className="h-full w-full" />}
       {status !== "failed" && (
         // Fetch directly in the browser so private apps work without a server proxy.
         // eslint-disable-next-line @next/next/no-img-element
@@ -30,7 +35,7 @@ export default function AppIconView({ icon, appUrl, className = "h-7 w-7 md:h-10
     return <Icon className={className} strokeWidth={1.5} aria-hidden="true" />;
   }
   const src = icon.type === "favicon" ? getFaviconUrl(appUrl) : icon.url;
-  if (!src) return <Globe className={className} strokeWidth={1.5} aria-hidden="true" />;
+  if (!src) return <FallbackIcon className={className} />;
   // Reset loading/failure when the app URL or selected image changes.
   return <RemoteIcon key={src} src={src} className={className} />;
 }

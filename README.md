@@ -132,13 +132,13 @@ email recovery. Back up the database volume and retain your password for recover
 
 ## App icons
 
-New apps default to **Use site favicon**. topDash loads `/favicon.ico` from the
-app's origin directly in your browser (preserving its protocol and port). A globe
+New apps default to **Site favicon**. topDash loads `/favicon.ico` from the
+app's origin directly in your browser (preserving its protocol and port). A generated app-window
 placeholder appears while loading or if the favicon is missing, blocked, or invalid.
 Sites that only declare an icon at a different path use the placeholder.
 
 Add/Edit App includes a live preview, the existing Lucide icon picker, and background
-colors. Choose an icon to override the favicon, or **Use site favicon** to switch
+colors. Choose an icon to override the favicon, or **Site favicon** to switch
 back. Changing an app's URL updates its automatic favicon. Existing custom icons
 and images are kept when editing other fields. No third-party favicon service is used.
 
@@ -152,7 +152,7 @@ Checks start when the dashboard opens and repeat while it remains open; browser
 background timer throttling can delay them. Checks run from the topDash server,
 so the configured URL must be reachable from that server/container, including any
 private network apps. Dashboard cookies and authorization headers are not forwarded.
-Only 2xx responses count as healthy; redirects are not followed. Network failures
+Redirects are followed; only a final 2xx response counts as healthy. Network failures
 and the five-second timeout count as unhealthy.
 
 Apps show Checking, Online, or Unavailable. Launch is blocked until a successful
@@ -182,3 +182,20 @@ are recorded once. History survives dashboard refreshes and server restarts, and
 is deleted with its app. Collection starts after this update; earlier checks were
 not stored. Disabling health checks keeps existing history but stops collecting
 new samples. Closing the dashboard stops polling; gaps remain unknown.
+
+
+## Editing and deleting apps
+
+Right-click an app (or long-press on mobile) to edit it. Add app is available from
+the dashboard background's context menu. The navbar contains Settings and Sign out.
+
+The shared Add/Edit dialog has a live preview and separate General, Appearance,
+and Health check sections. New apps use the site favicon automatically; select
+Icon pack to choose a Lucide icon and customize the background color. If a favicon
+is unavailable, the [generated default icon](public/icons/app-placeholder.webp) is
+used; its imagegen prompt is in [asset notes](public/icons/README.md).
+
+Health-check fields stay visible and disabled while the app's switch is off.
+Switching off and on during an edit restores the unsaved settings. Each app keeps
+its own health configuration. Deleting from the editor or context menu opens a
+confirmation showing the app's name; Cancel leaves the app and its history intact.
