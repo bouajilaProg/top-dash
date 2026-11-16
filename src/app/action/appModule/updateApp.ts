@@ -1,7 +1,7 @@
 "use server";
 
 import { eq } from "drizzle-orm";
-import { healthCheckFromForm, healthCheckSchema } from "@/lib/health-check";
+import { healthCheckFromForm, healthChecksFromForm, healthCheckSchema } from "@/lib/health-check";
 import { z } from "zod";
 import { getFaviconUrl, iconSelectionFromForm, iconSelectionSchema } from "@/lib/app-icons";
 import { validateUrlString } from "@/lib/validate";
@@ -21,6 +21,7 @@ const updateAppSchema = z.object({
   ),
   icon: iconSelectionSchema,
   healthCheck: healthCheckSchema.optional(),
+  healthChecks: z.array(healthCheckSchema).optional(),
   bgColor: z.string({ required_error: "Invalid color selection" }).refine(
     (val) => PRESET_COLORS.includes(val),
     "Invalid color selection"
@@ -38,6 +39,7 @@ export async function updateApp(formData: FormData): Promise<{ success: boolean;
     url: formData.get("url")?.toString(),
     icon: iconSelectionFromForm(formData),
     healthCheck: healthCheckFromForm(formData),
+    healthChecks: healthChecksFromForm(formData),
     bgColor: formData.get("bgColor")?.toString(),
   });
 
@@ -46,7 +48,8 @@ export async function updateApp(formData: FormData): Promise<{ success: boolean;
     return { success: false, error: firstError };
   }
 
-  const { id, name, url, icon: selection, bgColor, healthCheck } = parseResult.data;
+  const { id, name, url, icon: selection, bgColor, healthCheck, healthChecks: inputChecks } = parseResult.data;
+  const healthChecks = inputChecks ?? (healthCheck ? [healthCheck] : undefined);
 
   const database = await db();
   const [existing] = await database.select().from(apps).where(eq(apps.id, id));
@@ -64,9 +67,10 @@ export async function updateApp(formData: FormData): Promise<{ success: boolean;
       iconUrl: selection.iconType === "image" ? existing.iconUrl
         : selection.iconType === "favicon" ? getFaviconUrl(url) : null,
       bgColor,
-      healthCheckUrl: healthCheck?.url ?? null,
-      healthCheckMethod: healthCheck?.method ?? "GET",
-      healthCheckInterval: healthCheck?.intervalSeconds ?? 60,
+      healthCheckUrl: healthChecks?.[0]?.url ?? null,
+      healthCheckMethod: healthChecks?.[0]?.method ?? "GET",
+      healthCheckInterval: healthChecks?.[0]?.intervalSeconds ?? 60,
+      healthChecks: healthChecks && healthChecks.length > 0 ? JSON.stringify(healthChecks) : null,
     })
     .where(eq(apps.id, id));
 

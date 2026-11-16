@@ -15,9 +15,10 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   const { id } = await context.params;
   const [row] = await (await db()).select().from(apps).where(eq(apps.id, id));
   if (!row) return Response.json({ error: "App not found" }, { status: 404 });
-  const config = toApp(row).healthCheck;
-  if (!config) return Response.json({ error: "Health check disabled" }, { status: 409 });
-  const result = await checkAppHealth(id, config);
+  const app = toApp(row);
+  const configs = app.healthChecks ?? (app.healthCheck ? [app.healthCheck] : undefined);
+  if (!configs || configs.length === 0) return Response.json({ error: "Health check disabled" }, { status: 409 });
+  const result = await checkAppHealth(id, configs);
   await recordHealthResult(id, result);
   return Response.json(result, { headers: { "Cache-Control": "no-store" } });
 }

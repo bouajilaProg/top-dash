@@ -1,6 +1,6 @@
 "use server";
 
-import { healthCheckFromForm, healthCheckSchema } from "@/lib/health-check";
+import { healthCheckFromForm, healthChecksFromForm, healthCheckSchema } from "@/lib/health-check";
 import { z } from "zod";
 import { getFaviconUrl, iconSelectionFromForm, iconSelectionSchema } from "@/lib/app-icons";
 import { validateUrlString } from "@/lib/validate";
@@ -19,6 +19,7 @@ const addAppSchema = z.object({
   ),
   icon: iconSelectionSchema,
   healthCheck: healthCheckSchema.optional(),
+  healthChecks: z.array(healthCheckSchema).optional(),
   bgColor: z.string({ required_error: "Invalid color selection" }).refine(
     (val) => PRESET_COLORS.includes(val),
     "Invalid color selection"
@@ -35,6 +36,7 @@ export async function addApp(formData: FormData): Promise<{ success: boolean; er
     url: formData.get("url")?.toString(),
     icon: iconSelectionFromForm(formData),
     healthCheck: healthCheckFromForm(formData),
+    healthChecks: healthChecksFromForm(formData),
     bgColor: formData.get("bgColor")?.toString(),
   });
 
@@ -43,7 +45,8 @@ export async function addApp(formData: FormData): Promise<{ success: boolean; er
     return { success: false, error: firstError };
   }
 
-  const { name, url, icon: selection, bgColor, healthCheck } = parseResult.data;
+  const { name, url, icon: selection, bgColor, healthCheck, healthChecks: inputChecks } = parseResult.data;
+  const healthChecks = inputChecks ?? (healthCheck ? [healthCheck] : undefined);
 
   if (selection.iconType === "image") return { success: false, error: "Invalid icon selection" };
 
@@ -61,7 +64,7 @@ export async function addApp(formData: FormData): Promise<{ success: boolean; er
     url,
     position: maxPosition + 1,
     bgColor,
-    ...(healthCheck ? { healthCheck } : {}),
+    ...(healthChecks && healthChecks.length > 0 ? { healthCheck: healthChecks[0], healthChecks } : {}),
   };
 
   await database.insert(apps).values(toAppRow(newApp));
