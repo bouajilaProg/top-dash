@@ -61,4 +61,42 @@ describe("health requests", () => {
     expect((await checkAppHealth("invalid", { ...config, url: "file:///etc/passwd" })).ok).toBe(false);
     expect(fetchMock).not.toHaveBeenCalled();
   });
+
+  it("checks composed apps with multiple endpoints and reports healthy only when all pass", async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(new Response(null, { status: 200 }))
+      .mockResolvedValueOnce(new Response(null, { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const composedConfig: HealthCheck[] = [
+      { name: "Frontend", url: "https://example.com", method: "GET", intervalSeconds: 30 },
+      { name: "API", url: "https://api.example.com/health", method: "GET", intervalSeconds: 30 },
+    ];
+
+    const result = await checkAppHealth("composed-app", composedConfig);
+    expect(result.ok).toBe(true);
+    expect(result.status).toBe(200);
+    expect(result.endpoints).toHaveLength(2);
+    expect(result.endpoints?.[0]).toMatchObject({ name: "Frontend", ok: true, status: 200 });
+    expect(result.endpoints?.[1]).toMatchObject({ name: "API", ok: true, status: 200 });
+  });
+
+  it("marks composed app unhealthy if any endpoint fails", async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(new Response(null, { status: 200 }))
+      .mockResolvedValueOnce(new Response(null, { status: 503 }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const composedConfig: HealthCheck[] = [
+      { name: "Frontend", url: "https://example.com", method: "GET", intervalSeconds: 30 },
+      { name: "API", url: "https://api.example.com/health", method: "GET", intervalSeconds: 30 },
+    ];
+
+    const result = await checkAppHealth("composed-failing", composedConfig);
+    expect(result.ok).toBe(false);
+    expect(result.status).toBe(503);
+    expect(result.endpoints).toHaveLength(2);
+    expect(result.endpoints?.[0]?.ok).toBe(true);
+    expect(result.endpoints?.[1]?.ok).toBe(false);
+  });
 });

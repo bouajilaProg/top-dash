@@ -8,8 +8,13 @@ import { appHealthOptions } from "@/lib/health-queries";
 
 export function useAppHealth(apps: App[]): Record<string, HealthStatus> {
   const queryClient = useQueryClient();
-  const monitored = apps.filter((app) => app.healthCheck);
-  const results = useQueries({ queries: monitored.map((app) => appHealthOptions(app.id, app.healthCheck!)) });
+  const monitored = apps.filter((app) => app.healthCheck || (app.healthChecks && app.healthChecks.length > 0));
+  const results = useQueries({
+    queries: monitored.map((app) => {
+      const config = app.healthChecks && app.healthChecks.length > 0 ? app.healthChecks : app.healthCheck!;
+      return appHealthOptions(app.id, config);
+    }),
+  });
   // Refresh open charts after a check has been recorded, without adding another probe.
   const updates = JSON.stringify(results.map((result, index) => [monitored[index].id, result.dataUpdatedAt]));
   useEffect(() => {
