@@ -81,3 +81,17 @@ it("adds new apps with favicon as the default", async () => {
   expect(vi.mocked(addApp).mock.calls[0][0].get("iconType")).toBe("favicon");
   expect(vi.mocked(addApp).mock.calls[0][0].get("healthCheckEnabled")).toBe("false");
 });
+
+it("renders non-scrollable tabs for UI and health check and switches between them", () => {
+  render(<AppEditor onSaved={vi.fn()} onClose={vi.fn()} />);
+  const uiTab = screen.getByRole("tab", { name: /UI & Details/i });
+  const healthTab = screen.getByRole("tab", { name: /Health check/i });
+  expect(uiTab).toBeDefined();
+  expect(healthTab).toBeDefined();
+  expect(uiTab.getAttribute("aria-selected")).toBe("true");
+  expect(healthTab.getAttribute("aria-selected")).toBe("false");
+
+  fireEvent.click(healthTab);
+  expect(healthTab.getAttribute("aria-selected")).toBe("true");
+  expect(uiTab.getAttribute("aria-selected")).toBe("false");
+});

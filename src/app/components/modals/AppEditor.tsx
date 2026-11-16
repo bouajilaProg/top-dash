@@ -2,7 +2,7 @@
 
 import { useId, useState, type FormEvent } from "react";
 import { LoaderCircle, Trash2 } from "lucide-react";
-import { Field, Label, Input, Description, Button } from "@headlessui/react";
+import { Field, Label, Input, Description, Button, TabGroup, TabList, Tab, TabPanels, TabPanel } from "@headlessui/react";
 import type { App, AppIcon } from "@/static/MockData";
 import { healthCheckSchema, type HealthCheck } from "@/lib/health-check";
 import { validateUrlString } from "@/lib/validate";
@@ -13,7 +13,7 @@ import AppIconView from "../AppIconView";
 import ModalDialog from "./ModalDialog";
 import { openModal } from "./modals";
 
-const inputClass = "w-full rounded-xl border border-neutral-200 bg-white px-3.5 py-2.5 text-sm text-neutral-900 outline-none transition-colors placeholder:text-neutral-400 focus:border-primary focus:ring-2 focus:ring-primary/10";
+const inputClass = "w-full rounded-xl border border-neutral-200 bg-white px-3.5 py-2 text-sm text-neutral-900 outline-none transition-colors placeholder:text-neutral-400 focus:border-primary focus:ring-2 focus:ring-primary/10";
 
 export default function AppEditor({ app, onSaved, onClose }: { app?: App; onSaved: () => void; onClose: () => void }) {
   const id = useId();
@@ -58,7 +58,7 @@ export default function AppEditor({ app, onSaved, onClose }: { app?: App; onSave
   return (
     <ModalDialog title={app ? "Edit app" : "Add app"} description="Your shortcut, just the way you want it." onClose={onClose} busy={busy} wide>
       <form onSubmit={save} className="flex min-h-0 flex-1 flex-col">
-        <div className="grid min-h-0 flex-1 overflow-y-auto md:grid-cols-[200px_minmax(0,1fr)]">
+        <div className="grid min-h-0 flex-1 md:grid-cols-[200px_minmax(0,1fr)]">
           <aside className="flex items-center gap-4 border-b border-neutral-100 bg-neutral-50 px-6 py-6 md:flex-col md:border-b-0 md:border-r md:py-8 md:text-center">
             <div style={{ backgroundColor: color }} className="flex h-20 w-20 shrink-0 items-center justify-center rounded-[22px] text-white shadow-lg shadow-black/10 md:h-24 md:w-24">
               <AppIconView icon={icon} appUrl={urlCheck.ok ? url : ""} className="h-12 w-12" />
@@ -69,23 +69,42 @@ export default function AppEditor({ app, onSaved, onClose }: { app?: App; onSave
               <span className="mt-3 inline-block rounded-full border border-neutral-200 bg-white px-2.5 py-1 text-[10px] font-medium text-neutral-500">Live preview</span>
             </div>
           </aside>
-          <fieldset disabled={busy} className="min-w-0 space-y-7 px-6 py-6">
-            {error && <p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}
-            <section className="space-y-4" aria-labelledby={`${id}-general`}>
-              <h3 id={`${id}-general`} className="text-sm font-semibold">General</h3>
-              <Field>
-                <Label htmlFor={`${id}-name`} className="mb-1.5 block text-xs font-medium text-neutral-600">App name</Label>
-                <Input id={`${id}-name`} value={name} onChange={(event) => setName(event.target.value)} required placeholder="My app" className={inputClass} />
-              </Field>
-              <Field>
-                <Label htmlFor={`${id}-url`} className="mb-1.5 block text-xs font-medium text-neutral-600">Website URL</Label>
-                <Input id={`${id}-url`} inputMode="url" value={url} onChange={(event) => setUrl(event.target.value)} required placeholder="https://example.com"
-                  aria-invalid={!!url.trim() && !urlCheck.ok} aria-describedby={url.trim() && !urlCheck.ok ? `${id}-url-error` : undefined} className={inputClass} />
-                {url.trim() && !urlCheck.ok && <Description as="p" id={`${id}-url-error`} className="mt-1.5 text-xs text-rose-600">{urlCheck.error}</Description>}
-              </Field>
-            </section>
-            <AppAppearance icon={icon} appUrl={urlCheck.ok ? url : ""} color={color} onIconChange={setIcon} onColorChange={setColor} />
-            <AppHealthSettings value={healthCheck} onChange={setHealthCheck} appUrl={url} />
+          <fieldset disabled={busy} className="flex min-h-0 flex-1 flex-col overflow-hidden">
+            {error && <p role="alert" className="mx-6 mt-4 rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}
+            <TabGroup className="flex min-h-0 flex-1 flex-col">
+              <TabList className="flex gap-6 border-b border-neutral-100 px-6 pt-3 text-xs font-medium">
+                <Tab className="flex cursor-pointer items-center gap-1.5 pb-2.5 outline-none transition-colors border-b-2 border-transparent text-neutral-500 data-[selected]:border-neutral-900 data-[selected]:text-neutral-900 hover:text-neutral-700 focus-visible:text-neutral-900">
+                  <span>UI & Details</span>
+                </Tab>
+                <Tab className="flex cursor-pointer items-center gap-1.5 pb-2.5 outline-none transition-colors border-b-2 border-transparent text-neutral-500 data-[selected]:border-neutral-900 data-[selected]:text-neutral-900 hover:text-neutral-700 focus-visible:text-neutral-900">
+                  <span>Health check</span>
+                  {healthCheck && (
+                    <span className="inline-block h-1.5 w-1.5 rounded-full bg-primary" aria-label="Health check enabled" />
+                  )}
+                </Tab>
+              </TabList>
+              <TabPanels className="flex-1 overflow-hidden p-6">
+                <TabPanel unmount={false} className="space-y-4 focus:outline-none">
+                  <section className="space-y-3" aria-labelledby={`${id}-general`}>
+                    <h3 id={`${id}-general`} className="text-sm font-semibold">General</h3>
+                    <Field>
+                      <Label htmlFor={`${id}-name`} className="mb-1 block text-xs font-medium text-neutral-600">App name</Label>
+                      <Input id={`${id}-name`} value={name} onChange={(event) => setName(event.target.value)} required placeholder="My app" className={inputClass} />
+                    </Field>
+                    <Field>
+                      <Label htmlFor={`${id}-url`} className="mb-1 block text-xs font-medium text-neutral-600">Website URL</Label>
+                      <Input id={`${id}-url`} inputMode="url" value={url} onChange={(event) => setUrl(event.target.value)} required placeholder="https://example.com"
+                        aria-invalid={!!url.trim() && !urlCheck.ok} aria-describedby={url.trim() && !urlCheck.ok ? `${id}-url-error` : undefined} className={inputClass} />
+                      {url.trim() && !urlCheck.ok && <Description as="p" id={`${id}-url-error`} className="mt-1 text-xs text-rose-600">{urlCheck.error}</Description>}
+                    </Field>
+                  </section>
+                  <AppAppearance icon={icon} appUrl={urlCheck.ok ? url : ""} color={color} onIconChange={setIcon} onColorChange={setColor} />
+                </TabPanel>
+                <TabPanel unmount={false} className="focus:outline-none">
+                  <AppHealthSettings value={healthCheck} onChange={setHealthCheck} appUrl={url} />
+                </TabPanel>
+              </TabPanels>
+            </TabGroup>
           </fieldset>
         </div>
         <footer className="flex shrink-0 items-center justify-between gap-3 border-t border-neutral-100 bg-white px-6 py-4">

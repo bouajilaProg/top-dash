@@ -20,7 +20,7 @@ export default function AppHealthSettings({ value, onChange, appUrl }: {
   function update(next: HealthCheck) { setDraft(next); onChange(next); }
 
   return (
-    <section className="space-y-4 border-t border-neutral-100 pt-6" aria-labelledby={`${id}-heading`}>
+    <section className="space-y-4" aria-labelledby={`${id}-heading`}>
       <div className="flex items-center justify-between gap-3">
         <span id={`${id}-heading`} className="text-sm font-semibold text-neutral-900">Health check</span>
         <span className="flex items-center gap-2">
