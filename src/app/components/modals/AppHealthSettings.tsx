@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
+import { Switch, Field, Label } from "@headlessui/react";
 import { healthCheckSchema, type HealthCheck } from "@/lib/health-check";
 
 const inputClass = "w-full rounded-xl border border-neutral-200 bg-white px-3 py-2.5 text-sm text-neutral-900 outline-none focus:border-primary disabled:cursor-not-allowed disabled:bg-neutral-100 disabled:text-neutral-400";
@@ -20,24 +21,30 @@ export default function AppHealthSettings({ value, onChange, appUrl }: {
 
   return (
     <section className="space-y-4 border-t border-neutral-100 pt-6" aria-labelledby={`${id}-heading`}>
-      <label className="flex items-center justify-between gap-3 text-sm font-semibold text-neutral-900">
-        <span id={`${id}-heading`}>Health check</span>
+      <div className="flex items-center justify-between gap-3">
+        <span id={`${id}-heading`} className="text-sm font-semibold text-neutral-900">Health check</span>
         <span className="flex items-center gap-2">
           <span aria-hidden="true" className="text-xs font-normal text-neutral-500">{value ? "On" : "Off"}</span>
-          <input type="checkbox" role="switch" aria-label="Health check for this app" aria-checked={!!value} checked={!!value}
-            className="toggle toggle-sm toggle-primary border-neutral-400 bg-neutral-200 text-neutral-500 checked:border-primary checked:bg-primary/10 checked:text-primary"
-            onChange={(event) => {
-              if (event.target.checked) onChange(config);
+          <Switch
+            as="input"
+            type="checkbox"
+            aria-label="Health check for this app"
+            checked={!!value}
+            onChange={(checked: boolean) => {
+              if (checked) onChange(config);
               else { setDraft(value); onChange(undefined); }
-            }} />
+            }}
+            className="toggle toggle-sm toggle-primary border-neutral-400 bg-neutral-200 text-neutral-500 checked:border-primary checked:bg-primary/10 checked:text-primary cursor-pointer"
+          />
         </span>
-      </label>
+      </div>
       <p className="text-xs leading-relaxed text-neutral-500">Check this app’s availability on its own schedule.</p>
       <fieldset disabled={!value} className="space-y-3">
-        <div><label htmlFor={`${id}-url`} className="mb-1.5 block text-xs font-medium text-neutral-600">Check URL</label>
+        <Field>
+          <Label htmlFor={`${id}-url`} className="mb-1.5 block text-xs font-medium text-neutral-600">Check URL</Label>
           <input id={`${id}-url`} type="url" disabled={!value} value={config.url} placeholder="https://app.example.com/health"
             onChange={(event) => update({ ...config, url: event.target.value })} className={inputClass} />
-        </div>
+        </Field>
         <div className="grid grid-cols-2 gap-3">
           <label className="text-xs font-medium text-neutral-600">Method
             <select disabled={!value} value={config.method} onChange={(event) => update({ ...config, method: event.target.value as HealthCheck["method"] })}

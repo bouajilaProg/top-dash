@@ -2,6 +2,7 @@
 
 import { useId, useState, type FormEvent } from "react";
 import { LoaderCircle, Trash2 } from "lucide-react";
+import { Field, Label, Input, Description, Button } from "@headlessui/react";
 import type { App, AppIcon } from "@/static/MockData";
 import { healthCheckSchema, type HealthCheck } from "@/lib/health-check";
 import { validateUrlString } from "@/lib/validate";
@@ -72,31 +73,33 @@ export default function AppEditor({ app, onSaved, onClose }: { app?: App; onSave
             {error && <p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}
             <section className="space-y-4" aria-labelledby={`${id}-general`}>
               <h3 id={`${id}-general`} className="text-sm font-semibold">General</h3>
-              <div><label htmlFor={`${id}-name`} className="mb-1.5 block text-xs font-medium text-neutral-600">App name</label>
-                <input id={`${id}-name`} value={name} onChange={(event) => setName(event.target.value)} required placeholder="My app" className={inputClass} />
-              </div>
-              <div><label htmlFor={`${id}-url`} className="mb-1.5 block text-xs font-medium text-neutral-600">Website URL</label>
-                <input id={`${id}-url`} inputMode="url" value={url} onChange={(event) => setUrl(event.target.value)} required placeholder="https://example.com"
+              <Field>
+                <Label htmlFor={`${id}-name`} className="mb-1.5 block text-xs font-medium text-neutral-600">App name</Label>
+                <Input id={`${id}-name`} value={name} onChange={(event) => setName(event.target.value)} required placeholder="My app" className={inputClass} />
+              </Field>
+              <Field>
+                <Label htmlFor={`${id}-url`} className="mb-1.5 block text-xs font-medium text-neutral-600">Website URL</Label>
+                <Input id={`${id}-url`} inputMode="url" value={url} onChange={(event) => setUrl(event.target.value)} required placeholder="https://example.com"
                   aria-invalid={!!url.trim() && !urlCheck.ok} aria-describedby={url.trim() && !urlCheck.ok ? `${id}-url-error` : undefined} className={inputClass} />
-                {url.trim() && !urlCheck.ok && <p id={`${id}-url-error`} className="mt-1.5 text-xs text-rose-600">{urlCheck.error}</p>}
-              </div>
+                {url.trim() && !urlCheck.ok && <Description as="p" id={`${id}-url-error`} className="mt-1.5 text-xs text-rose-600">{urlCheck.error}</Description>}
+              </Field>
             </section>
             <AppAppearance icon={icon} appUrl={urlCheck.ok ? url : ""} color={color} onIconChange={setIcon} onColorChange={setColor} />
             <AppHealthSettings value={healthCheck} onChange={setHealthCheck} appUrl={url} />
           </fieldset>
         </div>
         <footer className="flex shrink-0 items-center justify-between gap-3 border-t border-neutral-100 bg-white px-6 py-4">
-          <div>{app && <button type="button" disabled={busy} onClick={() => {
+          <div>{app && <Button type="button" disabled={busy} onClick={() => {
             openModal("delete-app-modal", { app, onDeleted: () => { onSaved(); onClose(); } });
-          }} className="flex items-center gap-1.5 rounded-lg px-2 py-2 text-xs text-rose-600 hover:bg-rose-50 disabled:opacity-40">
+          }} className="flex items-center gap-1.5 rounded-lg px-2 py-2 text-xs text-rose-600 hover:bg-rose-50 disabled:opacity-40 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500">
             <Trash2 className="h-3.5 w-3.5" aria-hidden="true" /><span className="hidden sm:inline">Delete app</span><span className="sr-only sm:hidden">Delete app</span>
-          </button>}</div>
+          </Button>}</div>
           <div className="flex items-center gap-2">
-            <button type="button" disabled={busy} onClick={onClose} className="rounded-xl border border-neutral-200 px-4 py-2.5 text-sm text-neutral-600 hover:bg-neutral-50 disabled:opacity-40">Cancel</button>
-            <button type="submit" disabled={busy || !valid} className="flex items-center gap-2 rounded-xl bg-neutral-900 px-4 py-2.5 text-sm font-medium text-white hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-35">
+            <Button type="button" disabled={busy} onClick={onClose} className="rounded-xl border border-neutral-200 px-4 py-2.5 text-sm text-neutral-600 hover:bg-neutral-50 disabled:opacity-40 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">Cancel</Button>
+            <Button type="submit" disabled={busy || !valid} className="flex items-center gap-2 rounded-xl bg-neutral-900 px-4 py-2.5 text-sm font-medium text-white hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-35 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
               {busy && <LoaderCircle className="h-4 w-4 motion-safe:animate-spin" aria-hidden="true" />}
               {busy ? "Saving…" : app ? "Save changes" : "Add app"}
-            </button>
+            </Button>
           </div>
         </footer>
       </form>
