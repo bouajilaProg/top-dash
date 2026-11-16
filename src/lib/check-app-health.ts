@@ -21,7 +21,7 @@ export async function checkAppHealth(id: string, config: HealthCheck): Promise<H
       const response = await fetch(parsed.data.url, {
         method: parsed.data.method,
         cache: "no-store",
-        redirect: "manual",
+        redirect: "follow",
         signal: AbortSignal.timeout(5000),
         // Send no dashboard cookies, auth headers, or request body.
       });

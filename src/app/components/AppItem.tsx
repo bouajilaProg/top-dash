@@ -90,10 +90,11 @@ export default function AppItem({ app, healthStatus, onDeleted, onEdited }: AppI
         <button
           type="button"
           onClick={handleClick}
+          disabled={launchBlocked}
           aria-disabled={launchBlocked}
           aria-label={`${app.name}${launchBlocked ? healthStatus === "unhealthy" ? " — unavailable" : " — checking availability" : ""}`}
           title={launchBlocked ? "Launch unavailable. You can still drag, right-click, or long-press to edit." : app.name}
-          className={`flex flex-col items-center justify-start gap-2 md:gap-2.5 focus-visible:outline-none ${launchBlocked ? "grayscale opacity-45" : ""}`}
+          className={`flex flex-col items-center justify-start gap-2 md:gap-2.5 focus-visible:outline-none ${launchBlocked ? "cursor-not-allowed grayscale opacity-45" : ""}`}
         >
           <div
             style={app.bgColor ? { backgroundColor: app.bgColor } : undefined}

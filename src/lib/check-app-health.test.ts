@@ -6,12 +6,12 @@ const config: HealthCheck = { url: "http://192.168.1.20:8080/health", method: "G
 afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
 describe("health requests", () => {
-  it.each([200, 204, 301, 401, 500])("treats HTTP %i according to response.ok", async (status) => {
+  it.each([200, 204, 401, 500])("treats HTTP %i according to response.ok", async (status) => {
     const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status }));
     vi.stubGlobal("fetch", fetchMock);
     const result = await checkAppHealth(`status-${status}`, config);
     expect(result).toMatchObject({ ok: status >= 200 && status < 300, status });
-    expect(fetchMock).toHaveBeenCalledWith(config.url, expect.objectContaining({ method: "GET", cache: "no-store", redirect: "manual" }));
+    expect(fetchMock).toHaveBeenCalledWith(config.url, expect.objectContaining({ method: "GET", cache: "no-store", redirect: "follow" }));
     expect(fetchMock.mock.calls[0][1].headers).toBeUndefined();
   });
 

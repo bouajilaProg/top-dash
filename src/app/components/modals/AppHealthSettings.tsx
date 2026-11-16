@@ -40,7 +40,7 @@ export default function AppHealthSettings({ value, onChange, appUrl }: {
           </label>
         </div>
         {validation && !validation.success && <p role="alert" className="text-xs text-red-600">{validation.error.errors[0]?.message}</p>}
-        <p className="text-xs text-neutral-500">Checks run while the dashboard is open. A 2xx response enables launch. Failed checks gray out the app; it stays movable and editable. POST sends an empty body.</p>
+        <p className="text-xs text-neutral-500">Checks run while the dashboard is open. Redirects are followed. A 2xx response enables launch. Failed checks gray out the app; it stays movable and editable. POST sends an empty body.</p>
       </>}
     </section>
   );
