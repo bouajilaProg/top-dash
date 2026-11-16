@@ -13,6 +13,7 @@ export interface App {
   position: number;
   bgColor?: string;
   healthCheck?: HealthCheck;
+  healthChecks?: HealthCheck[];
 }
 
 export const domainApps: App[] = [

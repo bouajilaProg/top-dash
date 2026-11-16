@@ -42,6 +42,7 @@ export const apps = sqliteTable("apps", {
   healthCheckUrl: text("health_check_url"),
   healthCheckMethod: text("health_check_method").notNull().default("GET"),
   healthCheckInterval: integer("health_check_interval").notNull().default(60),
+  healthChecks: text("health_checks"),
   createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
 });
 
