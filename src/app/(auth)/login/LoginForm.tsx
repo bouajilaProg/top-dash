@@ -1,11 +1,24 @@
 "use client";
 
-import { useRef, useState, type FormEvent } from "react";
+import { useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { Fingerprint, Eye, EyeOff } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import AuthCard from "../AuthCard";
 
+const sessionError = "Your session could not be verified. Allow cookies for this site and try again.";
+
+const subscribeToHydration = () => () => {};
+
+async function openDashboard() {
+  const { data } = await authClient.getSession({ fetchOptions: { cache: "no-store" } });
+  if (!data?.user) return false;
+
+  window.location.replace("/");
+  return true;
+}
+
 export default function LoginForm() {
+  const isHydrated = useSyncExternalStore(subscribeToHydration, () => true, () => false);
   const [error, setError] = useState<string | null>(null);
   const [isPending, setIsPending] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -23,8 +36,8 @@ export default function LoginForm() {
       const result = await authClient.signIn.passkey();
       if (result.error) {
         setPasskeyError(result.error.message || "Passkey sign-in was cancelled or failed. Try again or use your password.");
-      } else {
-        window.location.assign("/");
+      } else if (!(await openDashboard())) {
+        setPasskeyError(sessionError);
       }
     } catch {
       setPasskeyError("Could not sign in with a passkey. Try again or use your password.");
@@ -46,10 +59,23 @@ export default function LoginForm() {
         password: String(form.get("password") ?? ""),
       });
       if (result.error) {
-        setError(result.error.status === 429 ? "Too many attempts. Please try again later." : "Invalid credentials");
-        if (passwordRef.current) passwordRef.current.value = "";
-      } else {
-        window.location.assign("/");
+        switch (result.error.status) {
+          case 401:
+          case 422:
+            setError("Invalid credentials");
+            if (passwordRef.current) passwordRef.current.value = "";
+            break;
+          case 403:
+            setError("Sign-in was blocked. Open the dashboard at its configured address and try again.");
+            break;
+          case 429:
+            setError("Too many attempts. Please try again later.");
+            break;
+          default:
+            setError("Could not sign in. Please try again.");
+        }
+      } else if (!(await openDashboard())) {
+        setError(sessionError);
       }
     } catch {
       setError("Could not sign in. Please try again.");
@@ -63,14 +89,14 @@ export default function LoginForm() {
       title="Welcome back"
       subtitle="Sign in to open your dashboard"
     >
-      <button type="button" onClick={() => void signInWithPasskey()} disabled={passkeyPending || isPending}
+      <button type="button" onClick={() => void signInWithPasskey()} disabled={!isHydrated || passkeyPending || isPending}
         className="btn btn-outline mb-3 w-full rounded-xl">
         <Fingerprint className="h-5 w-5" aria-hidden="true" />
         {passkeyPending ? "Waiting for your device…" : "Sign in with a passkey"}
       </button>
       <p className="mb-5 text-center text-xs text-base-content/60">Use Face ID, Touch ID, a device PIN, or a security key. Add your first passkey in Settings.</p>
       {passkeyError && <p role="alert" className="mb-4 text-sm text-error">{passkeyError}</p>}
-      <form onSubmit={signInWithPassword} className="flex flex-col gap-5">
+      <form method="post" onSubmit={signInWithPassword} className="flex flex-col gap-5">
         {error && (
           <p
             role="alert"
@@ -125,7 +151,7 @@ export default function LoginForm() {
 
         <button
           type="submit"
-          disabled={isPending || passkeyPending}
+          disabled={!isHydrated || isPending || passkeyPending}
           className="btn btn-primary mt-1 w-full rounded-xl text-base-content transition-all"
         >
           {isPending ? (

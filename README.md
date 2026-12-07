@@ -45,9 +45,11 @@ Visit [http://localhost:3000](http://localhost:3000).
 
 ### Docker (Production)
 
+Set the [authentication environment variables](#authentication-and-passkeys) in `.env.local` before starting the container.
+
 ```bash
 docker build -t top-dash .
-docker run -p 3000:3000 top-dash
+docker run --env-file .env.local -p 3000:3000 top-dash
 ```
 
 The app runs on port `3000` using Next.js standalone mode for a minimal footprint.
@@ -58,7 +60,7 @@ A starter database is committed at `db-seed/dashmyb.db` (schema migrated + defau
 
 ```bash
 docker build -t top-dash .
-docker run -p 3000:3000 -v top-dash-data:/app/data top-dash
+docker run --env-file .env.local -p 3000:3000 -v top-dash-data:/app/data top-dash
 ```
 
 Mount a volume at `/app/data` to keep your apps, settings, and account across container rebuilds — the seed is skipped once the volume holds a database. In Dokploy, mount a persistent volume to `/app/data` (e.g. host path `/etc/dokploy/app-data`). Regenerate the seed after schema changes with `pnpm db:init`.
