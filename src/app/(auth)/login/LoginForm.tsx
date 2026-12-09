@@ -1,8 +1,10 @@
 "use client";
 
 import { useRef, useState, useSyncExternalStore, type FormEvent } from "react";
-import { Fingerprint, Eye, EyeOff } from "lucide-react";
+import { EyeOff } from "lucide-react";
+import Icon from "@cloudscape-design/components/icon";
 import { authClient } from "@/lib/auth-client";
+import Button from "@cloudscape-design/components/button";
 import AuthCard from "../AuthCard";
 
 const sessionError = "Your session could not be verified. Allow cookies for this site and try again.";
@@ -89,11 +91,10 @@ export default function LoginForm() {
       title="Welcome back"
       subtitle="Sign in to open your dashboard"
     >
-      <button type="button" onClick={() => void signInWithPasskey()} disabled={!isHydrated || passkeyPending || isPending}
-        className="btn btn-outline mb-3 w-full rounded-xl">
-        <Fingerprint className="h-5 w-5" aria-hidden="true" />
-        {passkeyPending ? "Waiting for your device…" : "Sign in with a passkey"}
-      </button>
+      <Button formAction="none" fullWidth iconName="key" onClick={() => void signInWithPasskey()}
+        disabled={!isHydrated || isPending} loading={passkeyPending}>
+        Sign in with a passkey
+      </Button>
       <p className="mb-5 text-center text-xs text-base-content/60">Use Face ID, Touch ID, a device PIN, or a security key. Add your first passkey in Settings.</p>
       {passkeyError && <p role="alert" className="mb-4 text-sm text-error">{passkeyError}</p>}
       <form method="post" onSubmit={signInWithPassword} className="flex flex-col gap-5">
@@ -118,7 +119,7 @@ export default function LoginForm() {
             autoComplete="username"
             placeholder="admin"
             required
-            className="input w-full rounded-xl border border-base-content/10 bg-base-100/70 text-base-content placeholder:text-base-content/30 focus:border-primary focus:outline-none transition-colors"
+            className="w-full rounded-xl px-3 py-2.5 border border-base-content/10 bg-base-100/70 text-base-content placeholder:text-base-content/30 focus:border-primary focus:outline-none transition-colors"
           />
         </div>
 
@@ -135,31 +136,23 @@ export default function LoginForm() {
               autoComplete="current-password"
               placeholder="Your password"
               required
-              className="input w-full rounded-xl border border-base-content/10 bg-base-100/70 pr-11 text-base-content placeholder:text-base-content/30 focus:border-primary focus:outline-none transition-colors"
+              className="w-full rounded-xl px-3 py-2.5 border border-base-content/10 bg-base-100/70 pr-11 text-base-content placeholder:text-base-content/30 focus:border-primary focus:outline-none transition-colors"
             />
             <button
               type="button"
-              tabIndex={-1}
               aria-label={showPassword ? "Hide password" : "Show password"}
               onClick={() => setShowPassword((v) => !v)}
-              className="absolute inset-y-0 right-0 flex w-11 items-center justify-center text-base-content/50 transition-colors hover:text-base-content focus:outline-none"
+              className="absolute inset-y-0 right-0 flex w-11 items-center justify-center text-base-content/50 transition-colors hover:text-base-content focus-visible:outline-2 focus-visible:outline-primary"
             >
-              {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              {showPassword ? <EyeOff className="h-4 w-4" /> : <Icon name="eye" />}
             </button>
           </div>
         </div>
 
-        <button
-          type="submit"
-          disabled={!isHydrated || isPending || passkeyPending}
-          className="btn btn-primary mt-1 w-full rounded-xl text-base-content transition-all"
-        >
-          {isPending ? (
-            <span className="loading loading-spinner loading-sm" />
-          ) : (
-            "Sign in"
-          )}
-        </button>
+        <Button formAction="submit" variant="primary" fullWidth loading={isPending}
+          disabled={!isHydrated || passkeyPending}>
+          Sign in
+        </Button>
       </form>
     </AuthCard>
   );

@@ -1,3 +1,5 @@
+import { cookies } from "next/headers";
+import { parseTheme, themeCookie } from "@/lib/theme";
 import { redirect } from "next/navigation";
 import { getSessionUser, getUserCount } from "@/lib/auth";
 import Dashboard from "./components/Dashboard";
@@ -9,9 +11,11 @@ export default async function HomePage() {
     redirect("/setup");
   }
 
-  if (!(await getSessionUser())) {
+  const user = await getSessionUser();
+  if (!user) {
     redirect("/login");
   }
 
-  return <Dashboard />;
+  const theme = parseTheme((await cookies()).get(themeCookie)?.value);
+  return <Dashboard username={user.name} initialTheme={theme} />;
 }

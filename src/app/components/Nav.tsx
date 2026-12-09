@@ -1,44 +1,63 @@
 "use client";
 
-import Link from "next/link";
-import { useFormStatus } from "react-dom";
-import { LoaderCircle, LogOut, Settings2 } from "lucide-react";
+import { useState, useTransition } from "react";
+import TopNavigation from "@cloudscape-design/components/top-navigation";
+import { applyMode, Mode } from "@cloudscape-design/global-styles";
 import { logout } from "@actions/authModule";
+import { themes, themeCookie, type ThemePreset } from "@/lib/theme";
 
 interface NavProps {
   onSettings: () => void;
+  onAdd: () => void;
+  onCompact: () => Promise<void>;
+  username: string;
+  initialTheme: ThemePreset;
 }
 
-const utilityButton = "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-base-content/50 transition-colors hover:bg-base-content/5 hover:text-base-content focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
+export default function Nav({ onSettings, onAdd, onCompact, username, initialTheme }: NavProps) {
+  const [theme, setTheme] = useState(initialTheme);
+  const [signingOut, startSignOut] = useTransition();
 
-function SignOutButton() {
-  const { pending } = useFormStatus();
+  function selectTheme(id: string) {
+    if (id !== "light" && id !== "dark" && id !== "midnight") return;
+    document.body.dataset.theme = id;
+    applyMode(id === "light" ? Mode.Light : Mode.Dark);
+    document.cookie = `${themeCookie}=${id}; Path=/; Max-Age=31536000; SameSite=Lax`;
+    setTheme(id);
+  }
+
   return (
-    <button type="submit" disabled={pending} aria-label={pending ? "Signing out" : "Sign out"}
-      title="Sign out" className={`${utilityButton} disabled:opacity-40`}>
-      {pending ? <LoaderCircle className="h-4 w-4 motion-safe:animate-spin" aria-hidden="true" />
-        : <LogOut className="h-4 w-4" aria-hidden="true" />}
-    </button>
-  );
-}
-
-export default function Nav({ onSettings }: NavProps) {
-  return (
-    <header className="relative z-20 shrink-0 border-b border-base-content/[0.06] bg-neutral/70 backdrop-blur-xl">
-      <nav aria-label="Dashboard" className="mx-auto flex h-20 w-full max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 md:px-10">
-        <Link href="/" aria-label="topDash home" className="shrink-0 rounded-lg text-xl font-normal text-base-content focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary">
-          topDash
-        </Link>
-
-        <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
-          <button type="button" onClick={onSettings} aria-label="Settings" title="Settings" className={utilityButton}>
-            <Settings2 className="h-[18px] w-[18px]" strokeWidth={1.7} aria-hidden="true" />
-          </button>
-          <div className="ml-0.5 border-l border-base-content/10 pl-1.5 sm:ml-1 sm:pl-2">
-            <form action={logout}><SignOutButton /></form>
-          </div>
-        </div>
-      </nav>
+    <header className="relative z-20 shrink-0">
+      <TopNavigation
+        identity={{ href: "/", title: "topDash" }}
+        i18nStrings={{ overflowMenuTriggerText: "More", overflowMenuTitleText: "All actions" }}
+        utilities={[
+          { type: "button", text: "Add app", iconName: "add-plus", onClick: onAdd },
+          { type: "button", text: "Fill voids", iconName: "shrink", onClick: () => void onCompact() },
+          { type: "button", text: "Settings", iconName: "settings", onClick: onSettings },
+          {
+            type: "menu-dropdown",
+            iconName: "light-dark",
+            text: `Theme: ${themes[theme]}`,
+            title: "Theme",
+            items: Object.entries(themes).map(([id, text]) => ({
+              id,
+              text,
+              type: "checkbox",
+              checked: id === theme,
+            })),
+            onItemClick: ({ detail }) => selectTheme(detail.id),
+          },
+          {
+            type: "menu-dropdown",
+            text: username,
+            title: username,
+            iconName: "user-profile",
+            items: [{ id: "sign-out", text: signingOut ? "Signing out…" : "Sign out", disabled: signingOut }],
+            onItemClick: () => startSignOut(logout),
+          },
+        ]}
+      />
     </header>
   );
 }

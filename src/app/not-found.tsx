@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
+import Button from "@cloudscape-design/components/button";
 
 export default function NotFound() {
   return (
@@ -18,10 +18,9 @@ export default function NotFound() {
         <p className="mt-3 max-w-sm text-sm leading-relaxed text-base-content/60">
           This page doesn’t exist or has been moved.
         </p>
-        <Link href="/" className="btn btn-primary mt-8 gap-2 rounded-xl px-5">
-          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-          Back to dashboard
-        </Link>
+        <div className="mt-8">
+          <Button href="/" iconName="arrow-left" variant="primary">Back to dashboard</Button>
+        </div>
       </section>
     </main>
   );

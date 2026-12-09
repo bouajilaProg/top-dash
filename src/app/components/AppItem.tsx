@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { Activity, Pencil, Trash2 } from "lucide-react";
+
+import Icon from "@cloudscape-design/components/icon";
 import type { HealthStatus } from "@/lib/health-check";
 import type { App } from "@/static/MockData";
 import AppContextMenu, { type MenuPosition } from "./AppContextMenu";
@@ -111,9 +112,9 @@ export default function AppItem({ app, healthStatus, onDeleted, onEdited }: AppI
         <AppContextMenu
           position={menu}
           items={[
-            { label: "Availability", icon: Activity, onSelect: () => { openModal("availability-modal", { app }); } },
-            { label: "Edit", icon: Pencil, onSelect: handleEdit },
-            { label: "Delete", icon: Trash2, onSelect: handleDelete, danger: true },
+            { label: "Availability", icon: <Icon name="bar-chart" />, onSelect: () => { openModal("availability-modal", { app }); } },
+            { label: "Edit", icon: <Icon name="edit" />, onSelect: handleEdit },
+            { label: "Delete", icon: <Icon name="remove" />, onSelect: handleDelete, danger: true },
           ]}
           onClose={() => setMenu(null)}
         />

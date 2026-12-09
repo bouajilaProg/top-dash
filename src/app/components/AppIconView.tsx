@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useState } from "react";
-import { Globe } from "lucide-react";
+import Icon from "@cloudscape-design/components/icon";
 import { appIconComponents } from "@/lib/icon-components";
 import type { AppIcon } from "@/static/MockData";
 import { getFaviconUrl } from "@/lib/app-icons";
@@ -31,8 +31,9 @@ export default function AppIconView({ icon, appUrl, className = "h-7 w-7 md:h-10
   icon: AppIcon; appUrl: string; className?: string;
 }) {
   if (icon.type === "icon") {
-    const Icon = appIconComponents[icon.name] ?? Globe;
-    return <Icon className={className} strokeWidth={1.5} aria-hidden="true" />;
+    const PackIcon = appIconComponents[icon.name];
+    if (PackIcon) return <PackIcon className={className} strokeWidth={1.5} aria-hidden="true" />;
+    return <Icon name="globe" size="large" />;
   }
   const src = icon.type === "favicon" ? getFaviconUrl(appUrl) : icon.url;
   if (!src) return <FallbackIcon className={className} />;

@@ -2,8 +2,10 @@
 
 import { useState, type FormEvent } from "react";
 import { useActionState } from "react";
-import { Eye, EyeOff } from "lucide-react";
+import { EyeOff } from "lucide-react";
+import Icon from "@cloudscape-design/components/icon";
 import { setupUser } from "@actions/authModule";
+import Button from "@cloudscape-design/components/button";
 import AuthCard from "../AuthCard";
 
 export default function SetupForm() {
@@ -53,7 +55,7 @@ export default function SetupForm() {
             autoComplete="username"
             placeholder="admin"
             required
-            className="input w-full rounded-xl border border-base-content/10 bg-base-100/70 text-base-content placeholder:text-base-content/30 focus:border-primary focus:outline-none transition-colors"
+            className="w-full rounded-xl px-3 py-2.5 border border-base-content/10 bg-base-100/70 text-base-content placeholder:text-base-content/30 focus:border-primary focus:outline-none transition-colors"
           />
         </div>
 
@@ -70,16 +72,15 @@ export default function SetupForm() {
               placeholder="At least 8 characters"
               required
               minLength={8}
-              className="input w-full rounded-xl border border-base-content/10 bg-base-100/70 pr-11 text-base-content placeholder:text-base-content/30 focus:border-primary focus:outline-none transition-colors"
+              className="w-full rounded-xl px-3 py-2.5 border border-base-content/10 bg-base-100/70 pr-11 text-base-content placeholder:text-base-content/30 focus:border-primary focus:outline-none transition-colors"
             />
             <button
               type="button"
-              tabIndex={-1}
               aria-label={showPassword ? "Hide password" : "Show password"}
               onClick={() => setShowPassword((v) => !v)}
-              className="absolute inset-y-0 right-0 flex w-11 items-center justify-center text-base-content/50 transition-colors hover:text-base-content focus:outline-none"
+              className="absolute inset-y-0 right-0 flex w-11 items-center justify-center text-base-content/50 transition-colors hover:text-base-content focus-visible:outline-2 focus-visible:outline-primary"
             >
-              {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              {showPassword ? <EyeOff className="h-4 w-4" /> : <Icon name="eye" />}
             </button>
           </div>
         </div>
@@ -97,31 +98,23 @@ export default function SetupForm() {
               placeholder="Type your password again"
               required
               minLength={8}
-              className="input w-full rounded-xl border border-base-content/10 bg-base-100/70 pr-11 text-base-content placeholder:text-base-content/30 focus:border-primary focus:outline-none transition-colors"
+              className="w-full rounded-xl px-3 py-2.5 border border-base-content/10 bg-base-100/70 pr-11 text-base-content placeholder:text-base-content/30 focus:border-primary focus:outline-none transition-colors"
             />
             <button
               type="button"
-              tabIndex={-1}
               aria-label={showConfirm ? "Hide password" : "Show password"}
               onClick={() => setShowConfirm((v) => !v)}
-              className="absolute inset-y-0 right-0 flex w-11 items-center justify-center text-base-content/50 transition-colors hover:text-base-content focus:outline-none"
+              className="absolute inset-y-0 right-0 flex w-11 items-center justify-center text-base-content/50 transition-colors hover:text-base-content focus-visible:outline-2 focus-visible:outline-primary"
             >
-              {showConfirm ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              {showConfirm ? <EyeOff className="h-4 w-4" /> : <Icon name="eye" />}
             </button>
           </div>
         </div>
 
-        <button
-          type="submit"
-          disabled={isPending}
-          className="btn btn-primary mt-1 w-full rounded-xl text-base-content transition-all"
-        >
-          {isPending ? (
-            <span className="loading loading-spinner loading-sm" />
-          ) : (
-            "Create account"
-          )}
-        </button>
+        <Button formAction="submit" variant="primary" fullWidth loading={isPending}
+          disabled={isPending}>
+          Create account
+        </Button>
       </form>
     </AuthCard>
   );

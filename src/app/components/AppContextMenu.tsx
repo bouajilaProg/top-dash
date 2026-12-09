@@ -2,7 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Portal, Transition } from "@headlessui/react";
-import type { LucideIcon } from "lucide-react";
+import type { ReactNode } from "react";
 
 export interface MenuPosition {
   x: number;
@@ -11,7 +11,7 @@ export interface MenuPosition {
 
 export interface ContextMenuItem {
   label: string;
-  icon: LucideIcon;
+  icon: ReactNode;
   onSelect: () => void;
   danger?: boolean;
 }
@@ -76,10 +76,9 @@ export default function AppContextMenu({ position, items, onClose }: AppContextM
         <div
           ref={ref}
           style={{ left: pos.x, top: pos.y }}
-          className="fixed z-[60] min-w-[11rem] overflow-hidden rounded-xl border border-black/10 bg-white p-1.5 shadow-2xl"
+          className="fixed z-[60] min-w-[11rem] overflow-hidden rounded-xl border border-base-content/15 bg-base-100 p-1.5 shadow-2xl"
         >
           {items.map((item) => {
-            const Icon = item.icon;
             return (
               <button
                 key={item.label}
@@ -89,10 +88,10 @@ export default function AppContextMenu({ position, items, onClose }: AppContextM
                   onClose();
                 }}
                 className={`flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm transition-colors ${
-                  item.danger ? "text-red-600 hover:bg-red-50" : "text-neutral-900 hover:bg-neutral-100"
+                  item.danger ? "text-error hover:bg-error/10" : "text-base-content hover:bg-base-300"
                 }`}
               >
-                <Icon className="h-4 w-4" />
+                {item.icon}
                 {item.label}
               </button>
             );

@@ -1,7 +1,10 @@
 "use client";
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { Plus, Shrink, Settings } from "lucide-react";
+
+import Icon from "@cloudscape-design/components/icon";
+import Spinner from "@cloudscape-design/components/spinner";
+import type { ThemePreset } from "@/lib/theme";
 
 import AppGrid from "./AppGrid";
 import Nav from "./Nav";
@@ -25,7 +28,7 @@ import { useMobileLongPress } from "@/hooks/useMobileLongPress";
 
 initNiceModal();
 
-export default function Dashboard() {
+export default function Dashboard({ username, initialTheme }: { username: string; initialTheme: ThemePreset }) {
   const [queryClient] = useState(() => new QueryClient());
   const isDesktop = useMediaQuery("(min-width: 768px)");
   const [apps, setApps] = useState<App[]>([]);
@@ -73,9 +76,9 @@ export default function Dashboard() {
 
   const gridMenuItems: ContextMenuItem[] = useMemo(
     () => [
-      { label: "Add app", icon: Plus, onSelect: handleAdd }, // Fixed empty reference here
-      { label: "Fill voids", icon: Shrink, onSelect: handleCompact },
-      { label: "Settings", icon: Settings, onSelect: handleSettings },
+      { label: "Add app", icon: <Icon name="add-plus" />, onSelect: handleAdd },
+      { label: "Fill voids", icon: <Icon name="shrink" />, onSelect: handleCompact },
+      { label: "Settings", icon: <Icon name="settings" />, onSelect: handleSettings },
     ],
     [handleAdd, handleCompact, handleSettings]
   );
@@ -100,7 +103,7 @@ export default function Dashboard() {
       <NiceModal.Provider>
         <div className="relative flex h-svh flex-col overflow-hidden bg-neutral">
           <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-base-100/30 to-base-300/10" />
-          <Nav onSettings={handleSettings} />
+          <Nav username={username} initialTheme={initialTheme} onAdd={handleAdd} onCompact={handleCompact} onSettings={handleSettings} />
           <main className="flex flex-1 flex-col gap-6 overflow-hidden p-6 md:px-16 lg:px-24">
             <div
               className="flex flex-1 select-none flex-col overflow-hidden px-2 py-3"
@@ -112,7 +115,7 @@ export default function Dashboard() {
             >
               {loading ? (
                 <div className="flex flex-1 items-center justify-center">
-                  <div className="loading loading-spinner loading-md text-primary" />
+                  <span role="status"><Spinner size="large" /><span className="sr-only">Loading apps</span></span>
                 </div>
               ) : isDesktop ? (
                 <AppGrid
