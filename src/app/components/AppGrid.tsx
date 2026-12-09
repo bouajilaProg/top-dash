@@ -173,10 +173,10 @@ export default function AppGrid({
       onDragCancel={handleDragCancel}
     >
       <div
-        className={`grid h-full ${className}`}
+        className={`grid min-h-full flex-1 [--launcher-row-min:7rem] md:[--launcher-row-min:9rem] lg:[--launcher-row-min:10.5rem] ${className}`}
         style={{
           gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`,
-          gridAutoRows: "minmax(0, 1fr)",
+          gridAutoRows: "minmax(var(--launcher-row-min), 1fr)",
         }}
       >
         {ordered.map((app, i) => (

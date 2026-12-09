@@ -33,7 +33,7 @@ export default function Nav({ onSettings, onAdd, onCompact, username, initialThe
         i18nStrings={{ overflowMenuTriggerText: "More", overflowMenuTitleText: "All actions" }}
         utilities={[
           { type: "button", text: "Add app", iconName: "add-plus", onClick: onAdd },
-          { type: "button", text: "Fill voids", iconName: "shrink", onClick: () => void onCompact() },
+          { type: "button", text: "Fill gaps", iconName: "shrink", onClick: () => void onCompact() },
           { type: "button", text: "Settings", iconName: "settings", onClick: onSettings },
           {
             type: "menu-dropdown",

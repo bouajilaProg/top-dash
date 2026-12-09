@@ -31,7 +31,7 @@ export default function GridItem({ app, healthStatus, index, showEmptySlots, onD
   return (
     <div
       ref={setNodeRef}
-      className="relative flex aspect-square h-full w-full items-center justify-center select-none"
+      className="relative flex h-full min-w-0 w-full items-center justify-center select-none"
     >
       {app ? (
         /* Occupied Slot - matches original layout flow */

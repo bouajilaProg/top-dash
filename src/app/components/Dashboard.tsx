@@ -77,7 +77,7 @@ export default function Dashboard({ username, initialTheme }: { username: string
   const gridMenuItems: ContextMenuItem[] = useMemo(
     () => [
       { label: "Add app", icon: <Icon name="add-plus" />, onSelect: handleAdd },
-      { label: "Fill voids", icon: <Icon name="shrink" />, onSelect: handleCompact },
+      { label: "Fill gaps", icon: <Icon name="shrink" />, onSelect: handleCompact },
       { label: "Settings", icon: <Icon name="settings" />, onSelect: handleSettings },
     ],
     [handleAdd, handleCompact, handleSettings]
@@ -101,12 +101,12 @@ export default function Dashboard({ username, initialTheme }: { username: string
   return (
     <QueryClientProvider client={queryClient}>
       <NiceModal.Provider>
-        <div className="relative flex h-svh flex-col overflow-hidden bg-neutral">
+        <div className="relative flex h-dvh flex-col overflow-hidden bg-neutral">
           <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-base-100/30 to-base-300/10" />
           <Nav username={username} initialTheme={initialTheme} onAdd={handleAdd} onCompact={handleCompact} onSettings={handleSettings} />
-          <main className="flex flex-1 flex-col gap-6 overflow-hidden p-6 md:px-16 lg:px-24">
+          <main className="relative mx-5 mt-12 flex max-h-[78dvh] min-h-0 flex-1 flex-col overflow-y-auto py-3 sm:mx-8 sm:mt-16 lg:mx-14 lg:mt-24">
             <div
-              className="flex flex-1 select-none flex-col overflow-hidden px-2 py-3"
+              className="flex min-h-full flex-1 select-none flex-col"
               onContextMenu={handleGridContextMenu}
               onTouchStart={handleGridTouchStart}
               onTouchMove={handleGridTouchMove}
@@ -122,7 +122,7 @@ export default function Dashboard({ username, initialTheme }: { username: string
                   apps={apps}
                   cols={DESKTOP_COLS}
                   minRows={GRID_DESKTOP_MIN_ROWS}
-                  className="mx-auto grid w-full max-w-6xl content-center gap-4 md:gap-x-8 md:gap-y-6 lg:gap-x-12 lg:gap-y-8"
+                  className="mx-auto w-full max-w-6xl gap-x-4 gap-y-2 md:gap-x-8 lg:gap-x-12"
                   onDeleted={handleRefresh}
                   onEdited={handleRefresh}
                   onReorder={handleReorder}
@@ -132,7 +132,7 @@ export default function Dashboard({ username, initialTheme }: { username: string
                   apps={apps}
                   cols={MOBILE_COLS}
                   minRows={GRID_MIN_ROWS}
-                  className="mx-auto grid w-full max-w-md content-center gap-2"
+                  className="mx-auto w-full max-w-md gap-2"
                   onDeleted={handleRefresh}
                   onEdited={handleRefresh}
                   onReorder={handleReorder}

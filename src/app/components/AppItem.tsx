@@ -91,11 +91,11 @@ export default function AppItem({ app, healthStatus, onDeleted, onEdited }: AppI
           aria-disabled={launchBlocked}
           aria-label={`${app.name}${launchBlocked ? healthStatus === "unhealthy" ? " — unavailable" : " — checking availability" : ""}`}
           title={launchBlocked ? "Launch unavailable. You can still drag, right-click, or long-press to edit." : app.name}
-          className={`flex flex-col items-center justify-start gap-2 md:gap-2.5 focus-visible:outline-none ${launchBlocked ? "cursor-not-allowed grayscale opacity-45" : ""}`}
+          className={`flex flex-col items-center justify-start gap-2 md:gap-2.5 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary ${launchBlocked ? "cursor-not-allowed" : ""}`}
         >
           <div
             style={app.bgColor ? { backgroundColor: app.bgColor } : undefined}
-            className="flex h-14 w-14 md:h-20 md:w-20 lg:h-24 lg:w-24 items-center justify-center rounded-xl md:rounded-2xl lg:rounded-3xl shadow-sm transition-all duration-200 group-hover:scale-105 group-hover:shadow-md focus-visible:ring-2 focus-visible:ring-primary"
+            className={`flex h-14 w-14 md:h-20 md:w-20 lg:h-24 lg:w-24 items-center justify-center rounded-xl md:rounded-2xl lg:rounded-3xl shadow-sm transition-all duration-200 group-hover:scale-105 group-hover:shadow-md focus-visible:ring-2 focus-visible:ring-primary bg-base-100 ${launchBlocked ? "grayscale opacity-50" : ""}`}
             data-bg={app.bgColor ? "custom" : "default"}
           >
             <AppIconView icon={app.icon} appUrl={app.url} />
@@ -103,7 +103,7 @@ export default function AppItem({ app, healthStatus, onDeleted, onEdited }: AppI
           <span className="w-16 md:w-[5.5rem] lg:w-[7rem] text-center text-[9px] md:text-[11px] lg:text-sm font-medium leading-tight text-base-content/80 line-clamp-2">
             {app.name}
           </span>
-          {app.healthCheck && <span className="text-[9px] text-base-content/60">
+          {app.healthCheck && <span className="text-[11px] font-medium text-base-content/85 md:text-xs">
             {healthStatus === "healthy" ? "Online" : healthStatus === "unhealthy" ? "Unavailable" : "Checking…"}
           </span>}
         </button>

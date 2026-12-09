@@ -21,7 +21,7 @@ function RemoteIcon({ src, className }: { src: string; className: string }) {
         // eslint-disable-next-line @next/next/no-img-element
         <img src={src} alt="" draggable={false} referrerPolicy="no-referrer"
           onLoad={() => setStatus("loaded")} onError={() => setStatus("failed")}
-          className={`absolute inset-0 h-full w-full object-contain ${status === "loaded" ? "" : "opacity-0"}`} />
+          className={`absolute inset-0 h-full w-full rounded-[20%] object-contain ${status === "loaded" ? "" : "opacity-0"}`} />
       )}
     </span>
   );
@@ -32,7 +32,7 @@ export default function AppIconView({ icon, appUrl, className = "h-7 w-7 md:h-10
 }) {
   if (icon.type === "icon") {
     const PackIcon = appIconComponents[icon.name];
-    if (PackIcon) return <PackIcon className={className} strokeWidth={1.5} aria-hidden="true" />;
+    if (PackIcon) return <PackIcon className={className} strokeWidth={1.75} aria-hidden="true" />;
     return <Icon name="globe" size="large" />;
   }
   const src = icon.type === "favicon" ? getFaviconUrl(appUrl) : icon.url;
