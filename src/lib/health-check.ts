@@ -58,7 +58,7 @@ export function healthCheckFromForm(form: FormData): Record<string, unknown> | u
 }
 
 
-export function healthChecksFromForm(form: FormData): HealthCheck[] | undefined {
+export function healthChecksFromForm(form: FormData): unknown[] | undefined {
   if (form.get("healthCheckEnabled") !== "true") return undefined;
   const raw = form.get("healthChecks")?.toString();
   if (raw) {

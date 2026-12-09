@@ -51,7 +51,7 @@ it("keeps confirmation open when deletion fails", async () => {
 
 it("disables visible health fields and restores the unsaved config on re-enabling", () => {
   function Settings() {
-    const [value, setValue] = React.useState(app.healthCheck);
+    const [value, setValue] = React.useState<React.ComponentProps<typeof AppHealthSettings>["value"]>(app.healthCheck);
     return <AppHealthSettings value={value} onChange={setValue} appUrl={app.url} />;
   }
   render(<Settings />);
