@@ -14,6 +14,7 @@ import {
 } from "@dnd-kit/core";
 
 import { useAppHealth } from "@/hooks/useAppHealth";
+import { useSetting } from "@/hooks/useSetting";
 import GridItem from "./GridItem";
 import AppItem from "./AppItem";
 import type { App } from "@/static/MockData";
@@ -38,6 +39,7 @@ export default function AppGrid({
   onReorder,
 }: AppGridProps) {
   const health = useAppHealth(apps);
+  const [showEmptySlots] = useSetting("topdash:showEmptySlots", true);
   const cellCount = cols * minRows;
   const [activeId, setActiveId] = useState<string | null>(null);
 
@@ -183,6 +185,7 @@ export default function AppGrid({
             app={app}
             healthStatus={app ? health[app.id] : undefined}
             index={i}
+            showEmptySlots={showEmptySlots}
             onDeleted={onDeleted}
             onEdited={onEdited}
           />

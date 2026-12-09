@@ -3,24 +3,22 @@
 import { useDroppable, useDndContext } from "@dnd-kit/core";
 import type { HealthStatus } from "@/lib/health-check";
 import AppItem from "./AppItem";
-import { useSetting } from "@/hooks/useSetting";
 import type { App } from "@/static/MockData";
 
 interface GridItemProps {
   app: App | null;
   healthStatus?: HealthStatus;
   index: number;
+  showEmptySlots: boolean;
   onDeleted: () => void;
   onEdited: () => void;
 }
 
-export default function GridItem({ app, healthStatus, index, onDeleted, onEdited }: GridItemProps) {
+export default function GridItem({ app, healthStatus, index, showEmptySlots, onDeleted, onEdited }: GridItemProps) {
   const { setNodeRef, isOver } = useDroppable({
     id: `slot-${index}`,
     data: { index, isOccupied: !!app },
   });
-
-  const [showEmptySlots] = useSetting("topdash:showEmptySlots", true);
 
   const { active } = useDndContext();
   const isDragging = !!active;
