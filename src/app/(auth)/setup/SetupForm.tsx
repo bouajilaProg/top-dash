@@ -30,7 +30,7 @@ export default function SetupForm() {
 
   return (
     <AuthCard
-      title="Set up topDash"
+      title="Set up Dashtop"
       subtitle="Create the admin account for this dashboard"
     >
       <form action={formAction} onSubmit={handleSubmit} className="flex flex-col gap-5">

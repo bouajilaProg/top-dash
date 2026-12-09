@@ -22,7 +22,7 @@ function createAuth() {
     throw new Error("BETTER_AUTH_URL must be an absolute URL");
   }
   return betterAuth({
-    appName: "topDash",
+    appName: "Dashtop",
     baseURL,
     advanced: { disableOriginCheck: false },
     database: drizzleAdapter(getDb(), {
@@ -49,7 +49,7 @@ function createAuth() {
         usernameValidator: (value) => value.trim().length > 0,
       }),
       passkey({
-        rpName: "topDash",
+        rpName: "Dashtop",
         rpID: origin.hostname,
         origin: origin.origin,
         authenticatorSelection: { residentKey: "required", userVerification: "required" },

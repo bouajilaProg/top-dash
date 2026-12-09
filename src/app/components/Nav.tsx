@@ -29,7 +29,7 @@ export default function Nav({ onSettings, onAdd, onCompact, username, initialThe
   return (
     <header className="relative z-20 shrink-0">
       <TopNavigation
-        identity={{ href: "/", title: "topDash" }}
+        identity={{ href: "/", logo: { src: "/dashtop-logo.png", alt: "Dashtop" } }}
         i18nStrings={{ overflowMenuTriggerText: "More", overflowMenuTitleText: "All actions" }}
         utilities={[
           { type: "button", text: "Add app", iconName: "add-plus", onClick: onAdd },

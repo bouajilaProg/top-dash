@@ -62,3 +62,7 @@ body[data-theme="light"] {
   --topdash-warning: #855900;
   --topdash-info: #0057a8;
 }
+
+body[data-theme="light"] .dashtop-wordmark {
+  filter: drop-shadow(0 1px 2px #101c30);
+}

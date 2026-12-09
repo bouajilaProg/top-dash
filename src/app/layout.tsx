@@ -6,7 +6,7 @@ import MidnightTheme from "./components/MidnightTheme";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "topDash",
+  title: "Dashtop",
   description: "self hosted web app dashboard for minimalists",
 };
 

@@ -491,7 +491,7 @@ describe("Better Auth passkey endpoints", () => {
     const response = await request("/passkey/generate-register-options", "GET", undefined, true);
     expect(response.status).toBe(200);
     const options = await response.json();
-    expect(options.rp).toMatchObject({ id: "localhost", name: "topDash" });
+    expect(options.rp).toMatchObject({ id: "localhost", name: "Dashtop" });
     expect(options.authenticatorSelection).toMatchObject({ residentKey: "required", userVerification: "required" });
     expect(options.challenge).toBeTruthy();
     expect(response.headers.get("set-cookie")).toContain("better-auth-passkey");
