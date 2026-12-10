@@ -117,12 +117,14 @@ Before starting, copy `.env.example` to `.env.local` and set:
 
 - `BETTER_AUTH_SECRET`: a persistent random secret of at least 32 characters;
   generate one with `openssl rand -base64 32`.
-- `BETTER_AUTH_URL`: the exact public origin, e.g. `https://dash.example.com`.
-  HTTPS is required for passkeys on phones and other remote devices;
-  `http://localhost:3000` works for local development. An HTTP LAN IP will not work.
+- `BETTER_AUTH_URL` (optional): set an explicit origin if your reverse proxy
+  rewrites the `Host` header or you need a non-default scheme. Otherwise Dashtop
+  uses the incoming host with HTTPS, or HTTP for loopback addresses.
 
-For Docker/Dokploy, supply these as runtime environment variables and keep the
-existing `/app/data` volume. Choose a stable hostname before enrolling passkeys:
+For Docker, supply the secret as a runtime variable and keep the existing
+`/app/data` volume. A reverse proxy should route only your configured domains
+and preserve the browser-facing `Host` header. HTTPS is required for remote
+passkeys. Choose a stable hostname before enrolling passkeys:
 credentials are tied to that hostname. No Apple developer account or native iOS app
 is needed for Face ID through browser passkeys.
 

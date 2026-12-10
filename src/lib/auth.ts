@@ -7,23 +7,13 @@ import { passkey } from "@better-auth/passkey";
 import bcrypt from "bcryptjs";
 import { db, getDb } from "@/db/client";
 import { accounts, passkeys, sessions, users, verifications } from "@/db/schema";
+import { getAuthOrigin } from "./auth-origin";
 
-const baseURL = process.env.BETTER_AUTH_URL ?? "http://localhost:3000";
-
-// Construct lazily: builds don't need a database or the production secret.
-function createAuth() {
-  if (process.env.NODE_ENV === "production" && !process.env.BETTER_AUTH_URL) {
-    throw new Error("BETTER_AUTH_URL is required in production");
-  }
-  let origin: URL;
-  try {
-    origin = new URL(baseURL);
-  } catch {
-    throw new Error("BETTER_AUTH_URL must be an absolute URL");
-  }
+// Construct lazily so builds don't need a database or the production secret.
+function createAuth(origin: URL) {
   return betterAuth({
     appName: "Dashtop",
-    baseURL,
+    baseURL: origin.origin,
     advanced: { disableOriginCheck: false },
     database: drizzleAdapter(getDb(), {
       provider: "sqlite",
@@ -59,11 +49,10 @@ function createAuth() {
   });
 }
 
-let instance: ReturnType<typeof createAuth> | undefined;
-export async function getAuth() {
+export async function getAuth(requestHeaders?: Headers, requestUrl?: string) {
+  const origin = getAuthOrigin(requestHeaders ?? await headers(), requestUrl);
   await db();
-  instance ??= createAuth();
-  return instance;
+  return createAuth(origin);
 }
 
 export async function getUserCount(): Promise<number> {
@@ -71,14 +60,16 @@ export async function getUserCount(): Promise<number> {
 }
 
 export async function getSessionUser() {
-  const auth = await getAuth();
-  const session = await auth.api.getSession({ headers: await headers() });
+  const requestHeaders = await headers();
+  const auth = await getAuth(requestHeaders);
+  const session = await auth.api.getSession({ headers: requestHeaders });
   return session?.user ?? null;
 }
 
 export const requireUser = getSessionUser;
 
 export async function destroySession(): Promise<void> {
-  const auth = await getAuth();
-  await auth.api.signOut({ headers: await headers() });
+  const requestHeaders = await headers();
+  const auth = await getAuth(requestHeaders);
+  await auth.api.signOut({ headers: requestHeaders });
 }

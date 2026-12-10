@@ -51,6 +51,8 @@ export async function setupUser(
   }
 
   const { name, password } = parsed.data;
+  const requestHeaders = await headers();
+  const auth = await getAuth(requestHeaders);
 
   const database = await db();
   const id = crypto.randomUUID();
@@ -71,10 +73,9 @@ export async function setupUser(
   });
   if (!created) return { error: "Setup has already been completed" };
 
-  const auth = await getAuth();
   await auth.api.signInUsername({
     body: { username: name, password },
-    headers: await headers(),
+    headers: requestHeaders,
   });
   redirect("/");
 }

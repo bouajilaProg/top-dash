@@ -1,4 +1,5 @@
 import { eq } from "drizzle-orm";
+import { getAuthOrigin } from "@/lib/auth-origin";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/db/client";
 import { apps } from "@/db/schema";
@@ -8,7 +9,7 @@ import { checkAppHealth } from "@/lib/check-app-health";
 
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
   if (!(await requireUser())) return Response.json({ error: "Not authenticated" }, { status: 401 });
-  const origin = new URL(process.env.BETTER_AUTH_URL ?? request.url).origin;
+  const origin = getAuthOrigin(request.headers, request.url).origin;
   if (request.headers.get("origin") !== origin) {
     return Response.json({ error: "Invalid origin" }, { status: 403 });
   }

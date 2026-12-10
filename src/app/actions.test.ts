@@ -8,6 +8,7 @@ import { GET as getHistory } from "@/app/api/apps/[id]/health/history/route";
 import { recordHealthResult, getAvailabilityHistory } from "@/db/health-history";
 import { POST as checkHealth } from "@/app/api/apps/[id]/health/route";
 import { getAuth } from "@/lib/auth";
+import { GET as authGet, POST as authPost } from "@/app/api/auth/[...all]/route";
 import bcrypt from "bcryptjs";
 
 const { cookieStore, requestHeaders } = vi.hoisted(() => {
@@ -479,6 +480,33 @@ describe("Better Auth passkey endpoints", () => {
       ...(body ? { body: JSON.stringify(body) } : {}),
     }));
   }
+
+  it("derives passkey hosts per request and rejects a mismatched sign-in origin", async () => {
+    vi.stubEnv("BETTER_AUTH_URL", "");
+    try {
+      for (const host of ["dash.example.test", "other.example.test"]) {
+        const response = await authGet(new Request("http://internal:3000/api/auth/passkey/generate-authenticate-options", {
+          headers: { host, "x-forwarded-host": "untrusted.example.test" },
+        }));
+        expect(response.status).toBe(200);
+        expect(await response.json()).toMatchObject({ rpId: host });
+      }
+
+      await seedAuthenticated();
+      const signIn = (origin: string) => authPost(new Request("http://internal:3000/api/auth/sign-in/username", {
+        method: "POST",
+        headers: { host: "dash.example.test", origin, "content-type": "application/json" },
+        body: JSON.stringify({ username: "admin", password: "password123" }),
+      }));
+
+      expect((await signIn("https://untrusted.example.test")).status).toBe(403);
+      const response = await signIn("https://dash.example.test");
+      expect(response.status).toBe(200);
+      expect(response.headers.get("set-cookie")).toMatch(/better-auth\.session_token=.*Secure/i);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
 
   it("requires a session to enroll and manage passkeys", async () => {
     expect((await request("/passkey/generate-register-options")).status).toBe(401);
