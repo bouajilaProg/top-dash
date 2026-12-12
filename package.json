@@ -12,7 +12,7 @@
     "db:studio": "drizzle-kit studio",
     "db:init": "node scripts/make-init-db.mjs",
     "build:docker": "docker build -t top-dash:latest .",
-    "start:docker": "docker run -p 3000:3000 top-dash:latest"
+    "start:docker": "docker run --env-file .env.local -p 3000:3000 -v top-dash-data:/app/data top-dash:latest"
   },
   "dependencies": {
     "@better-auth/passkey": "^1.7.23",

@@ -49,21 +49,16 @@ Set the [authentication environment variables](#authentication-and-passkeys) in 
 
 ```bash
 docker build -t top-dash .
-docker run --env-file .env.local -p 3000:3000 top-dash
-```
-
-The app runs on port `3000` using Next.js standalone mode for a minimal footprint.
-
-### Database seeding & persistence
-
-A starter database is committed at `db-seed/dashmyb.db` (schema migrated + default apps, no account data). On container boot, `entrypoint.sh` copies it to `/app/data/dashmyb.db` **only if** no database exists yet, then starts the server:
-
-```bash
-docker build -t top-dash .
 docker run --env-file .env.local -p 3000:3000 -v top-dash-data:/app/data top-dash
 ```
 
-Mount a volume at `/app/data` to keep your apps, settings, and account across container rebuilds — the seed is skipped once the volume holds a database. In Dokploy, mount a persistent volume to `/app/data` (e.g. host path `/etc/dokploy/app-data`). Regenerate the seed after schema changes with `pnpm db:init`.
+The app runs on port `3000` using Next.js standalone mode. You can also build and run it with `pnpm build:docker` and `pnpm start:docker`.
+
+### Database seeding & persistence
+
+A starter database is committed at `db-seed/dashmyb.db` (schema migrated + default apps, no account data). On container boot, `entrypoint.sh` copies it to `/app/data/dashmyb.db` **only if** no database exists yet, then starts the server.
+
+Reuse the same volume at `/app/data` on every deploy to keep your apps, settings, and admin account. In Dokploy, mount a persistent volume to `/app/data` and reuse it across redeploys. If the existing account is in a container started without a volume, stop that container and copy its `/app/data` directory into the persistent volume before replacing it. If you set a custom SQLite `DATABASE_URL`, keep that file on persistent storage too. Regenerate the seed after schema changes with `pnpm db:init`.
 
 ## Data Model
 
@@ -102,8 +97,10 @@ MIT
 
 ## Authentication and passkeys
 
-Authentication uses Better Auth with SQLite/Drizzle. Create the single admin account
-at `/setup`, then open **Settings → Passkeys → Add a passkey**. Give it a name
+Authentication uses Better Auth with SQLite/Drizzle. Create the admin account once
+at `/setup`. On a new browser or device, open the same dashboard and sign in with
+the existing username and password or an available passkey. To enroll a passkey,
+open **Settings → Passkeys → Add a passkey**. Give it a name
 (such as “iPhone”) and follow the device prompt. On subsequent visits choose
 **Sign in with a passkey**. Settings also lists and removes registered passkeys.
 Password sign-in remains available if a passkey is unavailable. Public sign-up is disabled.
