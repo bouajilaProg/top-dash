@@ -455,15 +455,23 @@ describe("setupUser", () => {
     expect(result.error).toBe("Password must be at least 8 characters");
   });
 
-  it("rejects when an account already exists", async () => {
-    await seedAuthenticated();
+  it("creates the admin once and accepts the same credentials from a new client", async () => {
     const formData = new FormData();
     formData.append("name", "admin");
     formData.append("password", "password123");
     formData.append("confirmPassword", "password123");
 
-    const result = await setupUser({}, formData);
-    expect(result.error).toBe("Setup has already been completed");
+    await expect(setupUser({}, formData)).rejects.toThrow("NEXT_REDIRECT");
+    expect(await setupUser({}, formData)).toEqual({ error: "Setup has already been completed" });
+
+    const response = await authPost(new Request("http://localhost:3000/api/auth/sign-in/username", {
+      method: "POST",
+      headers: { origin: "http://localhost:3000", "content-type": "application/json" },
+      body: JSON.stringify({ username: "admin", password: "password123" }),
+    }));
+    expect(response.status).toBe(200);
+    expect(response.headers.get("set-cookie")).toContain("better-auth.session_token=");
+    expect(await (await db()).$count(users)).toBe(1);
   });
 });
 
