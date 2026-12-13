@@ -48,7 +48,7 @@ export async function addApp(formData: FormData): Promise<{ success: boolean; er
   const { name, url, icon: selection, bgColor, healthCheck, healthChecks: inputChecks } = parseResult.data;
   const healthChecks = inputChecks ?? (healthCheck ? [healthCheck] : undefined);
 
-  if (selection.iconType === "image") return { success: false, error: "Invalid icon selection" };
+  if (selection.iconType === "image" && !selection.iconUrl) return { success: false, error: "Enter an image URL" };
 
   const database = await db();
   const positions = await database.select({ position: apps.position }).from(apps);
@@ -60,7 +60,9 @@ export async function addApp(formData: FormData): Promise<{ success: boolean; er
     name,
     icon: selection.iconType === "icon"
       ? { type: "icon", name: selection.iconName! }
-      : { type: "favicon", url: getFaviconUrl(url) ?? "" },
+      : selection.iconType === "image"
+        ? { type: "image", url: selection.iconUrl! }
+        : { type: "favicon", url: getFaviconUrl(url) ?? "" },
     url,
     position: maxPosition + 1,
     bgColor,

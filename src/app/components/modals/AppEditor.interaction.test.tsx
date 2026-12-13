@@ -82,6 +82,21 @@ it("adds new apps with favicon as the default", async () => {
   expect(vi.mocked(addApp).mock.calls[0][0].get("healthCheckEnabled")).toBe("false");
 });
 
+it("previews and saves a custom icon URL", async () => {
+  vi.mocked(addApp).mockResolvedValueOnce({ success: true, app });
+  const saved = vi.fn();
+  render(<AppEditor onSaved={saved} onClose={vi.fn()} />);
+  fireEvent.change(screen.getByLabelText("App name"), { target: { value: "Portfolio" } });
+  fireEvent.change(screen.getByLabelText("Website URL"), { target: { value: app.url } });
+  fireEvent.click(screen.getByRole("radio", { name: "Image URL" }));
+  const imageUrl = "https://example.com/assets/logo.svg";
+  fireEvent.change(screen.getByLabelText("Icon image URL"), { target: { value: imageUrl } });
+  expect(screen.getByRole("dialog").querySelector(`img[src="${imageUrl}"]`)).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Add app" }));
+  await waitFor(() => expect(saved).toHaveBeenCalledOnce());
+  expect(vi.mocked(addApp).mock.calls[0][0].get("iconUrl")).toBe(imageUrl);
+});
+
 it("renders non-scrollable tabs for UI and health check and switches between them", () => {
   render(<AppEditor onSaved={vi.fn()} onClose={vi.fn()} />);
   const uiTab = screen.getByRole("tab", { name: /UI & Details/i });

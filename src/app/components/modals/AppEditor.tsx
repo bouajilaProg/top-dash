@@ -8,6 +8,7 @@ import Input from "@cloudscape-design/components/input";
 import { TabGroup, TabList, Tab, TabPanels, TabPanel } from "@headlessui/react";
 import type { App, AppIcon } from "@/static/MockData";
 import { healthCheckSchema, type HealthCheck } from "@/lib/health-check";
+import { parseHttpUrl } from "@/lib/app-icons";
 import { validateUrlString } from "@/lib/validate";
 import { addApp, updateApp } from "@actions/appModule";
 import AppAppearance from "./AppAppearance";
@@ -27,6 +28,10 @@ export default function AppEditor({ app, onSaved, onClose }: { app?: App; onSave
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const urlCheck = validateUrlString(url);
+  const existingImage = icon.type === "image" && app?.icon.type === "image" && app.icon.url === icon.url;
+  const imageUrl = icon.type === "image" ? icon.url.trim() : "";
+  const validImageUrl = existingImage || (imageUrl.length <= 4096 && !!parseHttpUrl(imageUrl));
+  const imageUrlError = imageUrl && !validImageUrl ? "Enter a valid HTTP or HTTPS image URL" : undefined;
   const checksArray = Array.isArray(healthChecks)
     ? healthChecks
     : healthChecks
@@ -34,7 +39,7 @@ export default function AppEditor({ app, onSaved, onClose }: { app?: App; onSave
     : undefined;
   const isEnabled = !!checksArray && checksArray.length > 0;
   const validHealth = !isEnabled || checksArray.every((c) => healthCheckSchema.safeParse(c).success);
-  const valid = !!name.trim() && urlCheck.ok && validHealth;
+  const valid = !!name.trim() && urlCheck.ok && validHealth && (icon.type !== "image" || validImageUrl);
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -47,6 +52,7 @@ export default function AppEditor({ app, onSaved, onClose }: { app?: App; onSave
     form.set("url", url.trim());
     form.set("iconType", icon.type);
     if (icon.type === "icon") form.set("iconName", icon.name);
+    if (icon.type === "image" && !existingImage) form.set("iconUrl", imageUrl);
     form.set("bgColor", color);
     form.set("healthCheckEnabled", String(isEnabled));
     if (isEnabled && checksArray && checksArray.length > 0) {
@@ -71,7 +77,9 @@ export default function AppEditor({ app, onSaved, onClose }: { app?: App; onSave
         <div className="grid min-h-0 flex-1 md:grid-cols-[200px_minmax(0,1fr)]">
           <aside className="flex items-center gap-4 border-b border-base-content/15 bg-base-200 px-6 py-6 md:flex-col md:border-b-0 md:border-r md:py-8 md:text-center">
             <div style={{ backgroundColor: color }} className="flex h-20 w-20 shrink-0 items-center justify-center rounded-[22px] text-white shadow-lg shadow-black/10 md:h-24 md:w-24">
-              <AppIconView icon={icon} appUrl={urlCheck.ok ? url : ""} className="h-12 w-12" />
+              <AppIconView icon={icon.type === "image" && !existingImage
+                ? { type: "image", url: validImageUrl ? imageUrl : "" }
+                : icon} appUrl={urlCheck.ok ? url : ""} className="h-12 w-12" />
             </div>
             <div className="min-w-0 md:w-full">
               <p className="break-words text-sm font-medium">{name.trim() || "Your app"}</p>
@@ -104,7 +112,7 @@ export default function AppEditor({ app, onSaved, onClose }: { app?: App; onSave
                       <Input inputMode="url" value={url} onChange={({ detail }) => setUrl(detail.value)} ariaRequired disabled={busy} placeholder="https://example.com" />
                     </FormField>
                   </section>
-                  <AppAppearance icon={icon} appUrl={urlCheck.ok ? url : ""} color={color} onIconChange={setIcon} onColorChange={setColor} />
+                  <AppAppearance icon={icon} color={color} imageUrlError={imageUrlError} onIconChange={setIcon} onColorChange={setColor} />
                 </TabPanel>
                 <TabPanel unmount={false} className="focus:outline-none">
                   <AppHealthSettings value={healthChecks} onChange={setHealthChecks} appUrl={url} />

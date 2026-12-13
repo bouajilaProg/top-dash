@@ -7,7 +7,7 @@ import AppIconView from "../AppIconView";
 
 it("renders the entire icon picker, including saved Github selections", () => {
   const html = renderToStaticMarkup(<AppAppearance icon={{ type: "icon", name: "Github" }}
-    appUrl="https://example.com" color="#0ea5e9" onIconChange={() => {}} onColorChange={() => {}} />);
+    color="#0ea5e9" onIconChange={() => {}} onColorChange={() => {}} />);
   expect(html).toContain('aria-label="Github"');
   expect(html).toContain("lucide-git-fork");
 });

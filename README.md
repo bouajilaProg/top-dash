@@ -133,15 +133,17 @@ email recovery. Back up the database volume and retain your password for recover
 
 ## App icons
 
-New apps default to **Site favicon**. topDash loads `/favicon.ico` from the
-app's origin directly in your browser (preserving its protocol and port). A generated app-window
-placeholder appears while loading or if the favicon is missing, blocked, or invalid.
-Sites that only declare an icon at a different path use the placeholder.
+New apps default to **Site favicon**. topDash tries `/favicon.ico` directly in
+your browser, preserving the app's protocol and port. If that fails, topDash
+looks for icons declared in the website's HTML on public IPv4 sites using
+standard HTTP or HTTPS ports. A placeholder appears while loading or if no
+icon can be displayed.
 
-Add/Edit App includes a live preview, the existing Lucide icon picker, and background
-colors. Choose an icon to override the favicon, or **Site favicon** to switch
-back. Changing an app's URL updates its automatic favicon. Existing custom icons
-and images are kept when editing other fields. No third-party favicon service is used.
+Add/Edit App includes a live preview, the Lucide icon picker, and background
+colors. Select **Image URL** to use an image directly, including for private
+sites that serve their icon at a custom path. Changing an app's website URL
+updates its automatic favicon. Existing custom icons and images are kept when
+editing other fields. No third-party favicon service is used.
 
 ## Per-app health checks
 

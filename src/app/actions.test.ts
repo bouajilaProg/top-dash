@@ -158,6 +158,22 @@ describe("app actions (authenticated)", () => {
     expect(result.app?.icon).toEqual({ type: "icon", name: "Github" });
   });
 
+  it("saves a custom image and keeps it when editing other fields", async () => {
+    const form = new FormData();
+    form.set("name", "Private app");
+    form.set("url", "http://192.168.1.20:8080/tools");
+    form.set("bgColor", "#ef4444");
+    form.set("iconType", "image");
+    form.set("iconUrl", "http://192.168.1.20:8080/assets/logo.svg");
+    const created = await addApp(form);
+    expect(created.app?.icon).toEqual({ type: "image", url: form.get("iconUrl") });
+    form.set("id", created.app!.id);
+    form.set("name", "Renamed app");
+    form.delete("iconUrl");
+    expect((await updateApp(form)).app?.icon).toEqual(created.app?.icon);
+    expect((await getApps()).find((app) => app.id === created.app?.id)?.icon).toEqual(created.app?.icon);
+  });
+
   it("persists and disables individual health check settings", async () => {
     const form = new FormData();
     form.set("id", "portfolio"); form.set("name", "Portfolio");

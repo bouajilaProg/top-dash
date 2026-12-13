@@ -1,27 +1,30 @@
 "use client";
 
 import Icon from "@cloudscape-design/components/icon";
+import FormField from "@cloudscape-design/components/form-field";
+import Input from "@cloudscape-design/components/input";
 import { RadioGroup, Radio } from "@headlessui/react";
+import { ImageIcon } from "lucide-react";
 import { appIconComponents } from "@/lib/icon-components";
 import type { AppIcon } from "@/static/MockData";
 import { PRESELECTED_ICONS, PRESET_COLORS } from "@/static/COSTANTS";
-import AppIconView from "../AppIconView";
 
-export default function AppAppearance({ icon, appUrl, color, onIconChange, onColorChange }: {
-  icon: AppIcon; appUrl: string; color: string;
+export default function AppAppearance({ icon, color, imageUrlError, onIconChange, onColorChange }: {
+  icon: AppIcon; color: string; imageUrlError?: string;
   onIconChange: (icon: AppIcon) => void; onColorChange: (color: string) => void;
 }) {
   return (
     <section className="space-y-4 border-t border-base-content/15 pt-6" aria-label="Appearance">
       <h3 className="text-sm font-semibold text-base-content">Appearance</h3>
       <RadioGroup
-        value={icon.type === "favicon" ? "favicon" : "icon"}
+        value={icon.type}
         onChange={(val) => {
           if (val === "favicon") onIconChange({ type: "favicon", url: "" });
-          else onIconChange({ type: "icon", name: icon.type === "icon" ? icon.name : "Globe" });
+          if (val === "icon") onIconChange({ type: "icon", name: "Globe" });
+          if (val === "image") onIconChange({ type: "image", url: "" });
         }}
         aria-label="Icon source"
-        className="grid grid-cols-2 gap-2"
+        className="grid grid-cols-2 gap-2 lg:grid-cols-3"
       >
         <Radio
           value="favicon"
@@ -29,7 +32,7 @@ export default function AppAppearance({ icon, appUrl, color, onIconChange, onCol
           className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-base-content/20 p-3 text-left transition-colors hover:bg-base-200 data-[checked]:border-primary data-[checked]:bg-primary/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
         >
           <span style={{ backgroundColor: color }} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-white">
-            <AppIconView icon={{ type: "favicon", url: "" }} appUrl={appUrl} className="h-5 w-5" />
+            <Icon name="globe" />
           </span>
           <span><span className="block text-xs font-medium text-base-content">Site favicon</span><span className="mt-0.5 block text-[10px] text-base-content/70">Automatic · default</span></span>
         </Radio>
@@ -41,8 +44,21 @@ export default function AppAppearance({ icon, appUrl, color, onIconChange, onCol
           <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-base-300 text-base-content/80"><Icon name="grid-view" /></span>
           <span><span className="block text-xs font-medium text-base-content">Icon pack</span><span className="mt-0.5 block text-[10px] text-base-content/70">Choose your own</span></span>
         </Radio>
+        <Radio
+          value="image"
+          aria-label="Image URL"
+          className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-base-content/20 p-3 text-left transition-colors hover:bg-base-200 data-[checked]:border-primary data-[checked]:bg-primary/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        >
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-base-300 text-base-content/80"><ImageIcon size={16} aria-hidden="true" /></span>
+          <span className="text-xs font-medium text-base-content">Image URL</span>
+        </Radio>
       </RadioGroup>
-      {icon.type === "image" && <p className="text-xs text-base-content/70">Your current custom image is selected.</p>}
+      {icon.type === "image" && (
+        <FormField label="Icon image URL" errorText={imageUrlError}>
+          <Input value={icon.url} inputMode="url" ariaRequired placeholder="https://example.com/icon.svg"
+            onChange={({ detail }) => onIconChange({ type: "image", url: detail.value })} />
+        </FormField>
+      )}
       {icon.type === "favicon" && <p className="text-xs leading-relaxed text-base-content/70">Uses the website’s favicon, with a default app icon if unavailable.</p>}
       {icon.type === "icon" && (
         <RadioGroup

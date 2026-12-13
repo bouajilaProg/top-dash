@@ -54,8 +54,8 @@ export async function updateApp(formData: FormData): Promise<{ success: boolean;
   const database = await db();
   const [existing] = await database.select().from(apps).where(eq(apps.id, id));
   if (!existing) return { success: false, error: "App not found" };
-  if (selection.iconType === "image" && existing.iconType !== "image") {
-    return { success: false, error: "Invalid icon selection" };
+  if (selection.iconType === "image" && !selection.iconUrl && existing.iconType !== "image") {
+    return { success: false, error: "Enter an image URL" };
   }
   const result = await database
     .update(apps)
@@ -64,7 +64,7 @@ export async function updateApp(formData: FormData): Promise<{ success: boolean;
       url,
       iconType: selection.iconType,
       iconName: selection.iconType === "icon" ? selection.iconName : null,
-      iconUrl: selection.iconType === "image" ? existing.iconUrl
+      iconUrl: selection.iconType === "image" ? selection.iconUrl ?? existing.iconUrl
         : selection.iconType === "favicon" ? getFaviconUrl(url) : null,
       bgColor,
       healthCheckUrl: healthChecks?.[0]?.url ?? null,
