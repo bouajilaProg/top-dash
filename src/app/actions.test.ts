@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { eq } from "drizzle-orm";
 import { getApps, addApp, updateApp, deleteApp, reorderApps, compactApps } from "@actions/appModule";
 import { getSetting, setSetting } from "@actions/settingsModule";
 import { setupUser, logout } from "@actions/authModule";
@@ -6,7 +7,7 @@ import { db } from "@/db/client";
 import { accounts, apps, healthSamples, passkeys, sessions, users, verifications } from "@/db/schema";
 import { GET as getHistory } from "@/app/api/apps/[id]/health/history/route";
 import { recordHealthResult, getAvailabilityHistory } from "@/db/health-history";
-import { POST as checkHealth } from "@/app/api/apps/[id]/health/route";
+import { GET as getHealth, POST as checkHealth } from "@/app/api/apps/[id]/health/route";
 import { getAuth } from "@/lib/auth";
 import { GET as authGet, POST as authPost } from "@/app/api/auth/[...all]/route";
 import bcrypt from "bcryptjs";
@@ -242,11 +243,40 @@ describe("app actions (authenticated)", () => {
     await recordHealthResult("portfolio", { ok: false, status: 503, checkedAt: now });
     await recordHealthResult("admin", { ok: true, status: 200, checkedAt: now });
     const history = await getAvailabilityHistory("portfolio", 24, now);
-    expect(history).toMatchObject({ total: 2, passed: 1, failed: 1, percentage: 50 });
+    expect(history).toMatchObject({ total: 2, passed: 1, failed: 1, percentage: 50, hasHistory: true });
     const response = await getHistory(new Request("http://localhost:3000/api/apps/portfolio/health/history?hours=24"), { params: Promise.resolve({ id: "portfolio" }) });
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({ total: 2, percentage: 50 });
     expect((await getHistory(new Request("http://localhost:3000/api/apps/portfolio/health/history?hours=999"), { params: Promise.resolve({ id: "portfolio" }) })).status).toBe(400);
+
+    expect(await getAvailabilityHistory("portfolio", 1, now + 2 * 3600000))
+      .toMatchObject({ total: 0, percentage: null, hasHistory: true });
+    expect(await getAvailabilityHistory("missing", 1, now))
+      .toMatchObject({ total: 0, percentage: null, hasHistory: false });
+  });
+
+  it("reads saved health without probing and discards samples from superseded settings", async () => {
+    const database = await db();
+    const [config] = await database.update(apps).set({ healthCheckUrl: "https://example.com/health" })
+      .where(eq(apps.id, "portfolio")).returning();
+    const result = { ok: true, status: 200, checkedAt: Date.now() };
+    const context = { params: Promise.resolve({ id: config.id }) };
+    const request = new Request("http://localhost:3000/api/apps/portfolio/health");
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    try {
+      expect(await (await getHealth(request, context)).json()).toBeNull();
+      await recordHealthResult(config.id, result, config);
+      expect(await (await getHealth(request, context)).json()).toEqual(result);
+      await database.update(apps).set({ healthCheckUrl: "https://example.com/new" })
+        .where(eq(apps.id, config.id));
+      await recordHealthResult(config.id, { ...result, checkedAt: result.checkedAt + 1 }, config);
+      expect(await (await getHealth(request, context)).json()).toBeNull();
+      expect(await database.$count(healthSamples)).toBe(1);
+      expect(fetchMock).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("removes recorded history with a deleted app", async () => {
@@ -404,6 +434,11 @@ describe("app actions (unauthenticated)", () => {
   it("rejects unauthenticated health probes", async () => {
     const result = await checkHealth(new Request("http://localhost:3000/api/apps/portfolio/health", { method: "POST" }), { params: Promise.resolve({ id: "portfolio" }) });
     expect(result.status).toBe(401);
+  });
+
+  it("protects saved health status from unauthenticated access", async () => {
+    const response = await getHealth(new Request("http://localhost:3000/api/apps/portfolio/health"), { params: Promise.resolve({ id: "portfolio" }) });
+    expect(response.status).toBe(401);
   });
 
   it("getApps returns an empty list", async () => {

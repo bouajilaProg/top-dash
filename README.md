@@ -151,9 +151,8 @@ In **Add/Edit App → Health check**, enable checks and configure an HTTP(S) URL
 GET or POST, and an interval from 5 to 86400 seconds (default: 60). Existing apps
 have health checks disabled. POST requests have an empty body.
 
-Checks start when the dashboard opens and repeat while it remains open; browser
-background timer throttling can delay them. Checks run from the topDash server,
-so the configured URL must be reachable from that server/container, including any
+Checks start with the topDash server and continue even when the dashboard is closed.
+The configured URL must be reachable from the server or container, including for
 private network apps. Dashboard cookies and authorization headers are not forwarded.
 Redirects are followed; only a final 2xx response counts as healthy. Network failures
 and the five-second timeout count as unhealthy.
@@ -163,28 +162,28 @@ check; unavailable apps turn gray but keep drag, right-click, and long-press edi
 Checks continue after failures, and the app becomes clickable again after recovery.
 Turning checks off restores normal launching. The server shares in-flight requests
 and recent results per app/configuration to avoid duplicate checks within the configured
-interval in one server process. No checks run as a background service when the dashboard
-is closed. The database migration runs automatically and preserves app data.
+interval in one server process. For apps with multiple endpoints, the shortest
+configured interval sets the cadence for the group. The database migration runs
+automatically and preserves app data.
 
-## Availability charts
+## Availability timeline
 
-Right-click an app (or long-press on mobile) and choose **Availability**. The chart
-has 1-hour, 24-hour, and 7-day views, with green successful checks, red failures,
-and gray periods without samples. Hover a bar for its successful/failed counts.
+Right-click an app (or long-press on mobile) and choose **Availability**. The
+timeline has 1-hour, 24-hour, and 7-day views. Green marks successful checks, red
+marks failures, and gray marks periods without samples. Hover, tap, or use the
+arrow keys to inspect each interval's check counts and availability.
 The percentage is the share of recorded checks returning 2xx, not a time-weighted
 uptime guarantee; periods without checks are excluded.
 
 [TanStack Query](https://tanstack.com/query/latest/docs/framework/react/overview)
-handles health polling, caching, cancellation, and chart updates, while
-[Recharts](https://recharts.github.io/) renders the chart. Existing per-app intervals
-and launch restrictions are retained. Refreshing chart history does not send an
-extra probe to the app.
+reads saved health results and updates the timeline. Refreshing history loads
+recorded samples without sending an extra probe to the app.
 
 New checks are saved in SQLite and retained for 30 days. Duplicate cached results
 are recorded once. History survives dashboard refreshes and server restarts, and
 is deleted with its app. Collection starts after this update; earlier checks were
 not stored. Disabling health checks keeps existing history but stops collecting
-new samples. Closing the dashboard stops polling; gaps remain unknown.
+new samples. Periods when the server is stopped remain unknown.
 
 
 ## Editing and deleting apps

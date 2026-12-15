@@ -1,9 +1,16 @@
+import { createHash } from "node:crypto";
 import type { App } from "@/static/MockData";
 import type { HealthCheck } from "@/lib/health-check";
 import { apps } from "./schema";
 
 export type AppRow = typeof apps.$inferSelect;
 export type NewAppRow = typeof apps.$inferInsert;
+
+export function healthConfigKey(row: AppRow): string {
+  return createHash("sha256")
+    .update(JSON.stringify([row.healthChecks, row.healthCheckUrl, row.healthCheckMethod, row.healthCheckInterval]))
+    .digest("hex");
+}
 
 export function toApp(row: AppRow): App {
   let icon: App["icon"];

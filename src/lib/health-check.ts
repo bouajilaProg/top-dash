@@ -20,6 +20,10 @@ export const healthChecksSchema = z.array(healthCheckSchema).min(1, "At least on
 export type HealthCheck = z.infer<typeof healthCheckSchema>;
 export type HealthStatus = "checking" | "healthy" | "unhealthy";
 
+export function healthCheckIntervalMs(checks: HealthCheck[]): number {
+  return Math.min(...checks.map((check) => check.intervalSeconds || 60)) * 1000;
+}
+
 export interface EndpointHealthResult {
   id?: string;
   name?: string;

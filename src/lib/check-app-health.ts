@@ -1,8 +1,10 @@
 import type { HealthCheck, HealthResult, EndpointHealthResult } from "./health-check";
-import { healthCheckSchema } from "./health-check";
+import { healthCheckIntervalMs, healthCheckSchema } from "./health-check";
 
-// Share requests/results across tabs and drag remounts in this server process.
-const checks = new Map<string, { result?: HealthResult; pending?: Promise<HealthResult> }>();
+type CachedCheck = { result?: HealthResult; pending?: Promise<HealthResult> };
+const server = globalThis as typeof globalThis & { topDashHealthChecks?: Map<string, CachedCheck> };
+// The scheduler and route handler can be bundled separately.
+const checks = (server.topDashHealthChecks ??= new Map());
 
 async function probeEndpoint(check: HealthCheck): Promise<EndpointHealthResult> {
   const parsed = healthCheckSchema.safeParse(check);
@@ -35,9 +37,8 @@ export async function checkAppHealth(id: string, config: HealthCheck | HealthChe
 
   const key = JSON.stringify([id, configs]);
   const entry = checks.get(key);
-  const minInterval = Math.min(...configs.map((c) => c.intervalSeconds || 60));
   if (entry?.pending) return entry.pending;
-  if (entry?.result && Date.now() - entry.result.checkedAt < minInterval * 1000) return entry.result;
+  if (entry?.result && Date.now() - entry.result.checkedAt < healthCheckIntervalMs(configs)) return entry.result;
 
   const current: { result?: HealthResult; pending?: Promise<HealthResult> } = {};
   if (checks.size >= 1000) checks.delete(checks.keys().next().value!);

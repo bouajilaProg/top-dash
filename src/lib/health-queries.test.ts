@@ -10,12 +10,12 @@ it("caches health requests by app and config while retaining its interval", asyn
   const config = { url: "https://example.com/health", method: "POST" as const, intervalSeconds: 30 };
   try {
     const options = appHealthOptions("app1", config);
-    expect(options.refetchInterval).toBe(30000);
+    expect(options.staleTime).toBe(30000);
     expect(options.retry).toBe(false);
-    expect((await client.fetchQuery(options)).ok).toBe(true);
+    expect(await client.fetchQuery(options)).toMatchObject({ ok: true });
     await client.fetchQuery(options);
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(fetchMock).toHaveBeenCalledWith("/api/apps/app1/health", expect.objectContaining({ method: "POST" }));
+    expect(fetchMock).toHaveBeenCalledWith("/api/apps/app1/health", expect.objectContaining({ method: "GET" }));
     expect(appHealthOptions("app1", { ...config, url: "https://example.com/new" }).queryKey).not.toEqual(options.queryKey);
   } finally { client.clear(); }
 });
@@ -34,6 +34,6 @@ it("gives different apps independent polling keys and intervals", () => {
   const first = appHealthOptions("first", { url: "https://example.com/health", method: "GET", intervalSeconds: 10 });
   const second = appHealthOptions("second", { url: "https://example.com/health", method: "POST", intervalSeconds: 90 });
   expect(first.queryKey).not.toEqual(second.queryKey);
-  expect(first.refetchInterval).toBe(10000);
-  expect(second.refetchInterval).toBe(90000);
+  expect(first.staleTime).toBe(10000);
+  expect(second.staleTime).toBe(90000);
 });

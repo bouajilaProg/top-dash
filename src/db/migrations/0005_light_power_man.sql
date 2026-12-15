@@ -1,0 +1,1 @@
+ALTER TABLE `health_samples` ADD `config_key` text;

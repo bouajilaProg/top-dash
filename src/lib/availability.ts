@@ -19,8 +19,16 @@ export interface AvailabilityHistory {
   passed: number;
   failed: number;
   percentage: number | null;
+  hasHistory: boolean;
   latest: HealthResult | null;
   buckets: AvailabilityBucket[];
+}
+
+export function formatAvailability(percentage: number | null): string {
+  if (percentage === null) return "–";
+  if (percentage > 99.9 && percentage < 100) return ">99.9%";
+  if (percentage > 0 && percentage < 0.1) return "<0.1%";
+  return `${percentage.toFixed(1)}%`;
 }
 
 export function summarizeAvailability(samples: HealthResult[], hours: AvailabilityHours, now = Date.now()): AvailabilityHistory {
@@ -45,6 +53,6 @@ export function summarizeAvailability(samples: HealthResult[], hours: Availabili
   }
   const passed = observed.filter((sample) => sample.ok).length;
   const latest = observed.reduce<HealthResult | null>((last, sample) => !last || sample.checkedAt > last.checkedAt ? sample : last, null);
-  return { from, to: now, total: observed.length, passed, failed: observed.length - passed,
+  return { from, to: now, total: observed.length, passed, failed: observed.length - passed, hasHistory: observed.length > 0,
     percentage: observed.length ? passed / observed.length * 100 : null, latest, buckets };
 }

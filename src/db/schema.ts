@@ -96,6 +96,7 @@ export const healthSamples = sqliteTable("health_samples", {
   ok: integer("ok", { mode: "boolean" }).notNull(),
   status: integer("status"),
   checkedAt: integer("checked_at").notNull(),
+  configKey: text("config_key"),
 }, (t) => [
   index("health_samples_time_idx").on(t.checkedAt),
   uniqueIndex("health_samples_app_time_unique").on(t.appId, t.checkedAt),

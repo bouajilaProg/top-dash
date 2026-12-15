@@ -36,6 +36,13 @@
       "when": 1794825818286,
       "tag": "0004_youthful_stardust",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1797317249381,
+      "tag": "0005_light_power_man",
+      "breakpoints": true
     }
   ]
 }

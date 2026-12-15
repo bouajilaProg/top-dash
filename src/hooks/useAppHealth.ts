@@ -15,12 +15,12 @@ export function useAppHealth(apps: App[]): Record<string, HealthStatus> {
       return appHealthOptions(app.id, config);
     }),
   });
-  // Refresh open charts after a check has been recorded, without adding another probe.
-  const updates = JSON.stringify(results.map((result, index) => [monitored[index].id, result.dataUpdatedAt]));
+  // Refresh an open chart when the server reports a new sample.
+  const updates = JSON.stringify(results.map((result, index) => [monitored[index].id, result.data?.checkedAt ?? null]));
   useEffect(() => {
-    const entries: [string, number][] = JSON.parse(updates);
+    const entries: [string, number | null][] = JSON.parse(updates);
     for (const [id, updatedAt] of entries) {
-      if (updatedAt) void queryClient.invalidateQueries({ queryKey: ["availability", id] });
+      if (updatedAt !== null) void queryClient.invalidateQueries({ queryKey: ["availability", id] });
     }
   }, [queryClient, updates]);
 
