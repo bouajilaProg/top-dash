@@ -45,20 +45,50 @@ Visit [http://localhost:3000](http://localhost:3000).
 
 ### Docker (Production)
 
-Set the [authentication environment variables](#authentication-and-passkeys) in `.env.local` before starting the container.
+Set the authentication environment variables in `.env.local` before starting the
+container. If you're replacing an existing deployment, use its current
+`BETTER_AUTH_SECRET` and database volume.
 
 ```bash
-docker build -t top-dash .
-docker run --env-file .env.local -p 3000:3000 -v top-dash-data:/app/data top-dash
+docker volume create top-dash-data
+docker compose --env-file .env.local up -d --build
 ```
 
-The app runs on port `3000` using Next.js standalone mode. You can also build and run it with `pnpm build:docker` and `pnpm start:docker`.
+The app runs on port `3000` and starts again when Docker comes back up after a
+VPS reboot, unless you stopped the service manually. Compose reuses the external
+`top-dash-data` volume across redeploys. If your existing named volume has a
+different name, set `TOP_DASH_DATA_VOLUME` to that name in `.env.local` and use
+that volume in the command above. Stop the old container before starting its
+replacement.
 
 ### Database seeding & persistence
 
 A starter database is committed at `db-seed/dashmyb.db` (schema migrated + default apps, no account data). On container boot, `entrypoint.sh` copies it to `/app/data/dashmyb.db` **only if** no database exists yet, then starts the server.
 
-Reuse the same volume at `/app/data` on every deploy to keep your apps, settings, and admin account. In Dokploy, mount a persistent volume to `/app/data` and reuse it across redeploys. If the existing account is in a container started without a volume, stop that container and copy its `/app/data` directory into the persistent volume before replacing it. If you set a custom SQLite `DATABASE_URL`, keep that file on persistent storage too. Regenerate the seed after schema changes with `pnpm db:init`.
+Reuse the same volume at `/app/data` on every deploy to keep your apps, settings,
+admin account, passkeys, and sessions. In an existing Dokploy Dockerfile
+deployment, set a persistent volume mount at `/app/data` and keep the same
+`BETTER_AUTH_SECRET` in the service environment. If the existing account is in a
+container started without a volume, stop that container and copy its
+`/app/data` directory into the persistent volume before replacing it. If you set
+a custom SQLite `DATABASE_URL`, keep that file on persistent storage too.
+Regenerate the seed after schema changes with `pnpm db:init`.
+
+### Dokploy libSQL
+
+Run libSQL as a separate primary database service on the same private Docker
+network as topDash. In the frontend's runtime environment, set `DATABASE_URL`
+to the internal HTTP endpoint (for example, `http://your-libsql-service:8080`).
+Set `DATABASE_USERNAME` and `DATABASE_PASSWORD` to the service credentials.
+Keep the database's `/var/lib/sqld` volume and the frontend's
+`BETTER_AUTH_SECRET` across updates. Compose passes these same variables to
+the frontend. Local development defaults to the SQLite file in `data/` and
+uses its own accounts and settings.
+
+For an existing deployment, take a fresh SQLite backup and import it into
+libSQL before changing the frontend environment. Include the migration
+records so Drizzle can apply any pending migrations. Verify sign-in with the
+original account after deployment and retain an off-server backup.
 
 ## Data Model
 
@@ -118,8 +148,9 @@ Before starting, copy `.env.example` to `.env.local` and set:
   rewrites the `Host` header or you need a non-default scheme. Otherwise Dashtop
   uses the incoming host with HTTPS, or HTTP for loopback addresses.
 
-For Docker, supply the secret as a runtime variable and keep the existing
-`/app/data` volume. A reverse proxy should route only your configured domains
+For Docker, supply the secret as a runtime variable and keep it stable across
+restarts so existing sign-in cookies can still be verified. A reverse proxy
+should route only your configured domains
 and preserve the browser-facing `Host` header. HTTPS is required for remote
 passkeys. Choose a stable hostname before enrolling passkeys:
 credentials are tied to that hostname. No Apple developer account or native iOS app

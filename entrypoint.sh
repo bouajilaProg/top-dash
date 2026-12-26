@@ -1,6 +1,10 @@
 #!/bin/sh
 set -e
 
+case "${DATABASE_URL:-}" in
+  *[![:space:]]*) exec "$@" ;;
+esac
+
 mkdir -p /app/data
 
 if [ ! -f /app/data/dashmyb.db ]; then

@@ -1,0 +1,19 @@
+services:
+  top-dash:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?Set BETTER_AUTH_SECRET to your persistent auth secret}
+      BETTER_AUTH_URL: ${BETTER_AUTH_URL:-}
+      DATABASE_URL: ${DATABASE_URL:-}
+      DATABASE_USERNAME: ${DATABASE_USERNAME:-}
+      DATABASE_PASSWORD: ${DATABASE_PASSWORD:-}
+    volumes:
+      - data:/app/data
+
+volumes:
+  data:
+    external: true
+    name: ${TOP_DASH_DATA_VOLUME:-top-dash-data}

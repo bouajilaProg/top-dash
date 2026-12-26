@@ -7,3 +7,4 @@ README.md
 .git
 .vercel
 data
+.env*

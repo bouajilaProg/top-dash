@@ -513,7 +513,11 @@ describe("setupUser", () => {
     formData.append("confirmPassword", "password123");
 
     await expect(setupUser({}, formData)).rejects.toThrow("NEXT_REDIRECT");
-    expect(await setupUser({}, formData)).toEqual({ error: "Setup has already been completed" });
+    const secondSetup = new FormData();
+    secondSetup.set("name", "second-admin");
+    secondSetup.set("password", "other-password");
+    secondSetup.set("confirmPassword", "other-password");
+    expect(await setupUser({}, secondSetup)).toEqual({ error: "Setup has already been completed" });
 
     const response = await authPost(new Request("http://localhost:3000/api/auth/sign-in/username", {
       method: "POST",
@@ -523,6 +527,7 @@ describe("setupUser", () => {
     expect(response.status).toBe(200);
     expect(response.headers.get("set-cookie")).toContain("better-auth.session_token=");
     expect(await (await db()).$count(users)).toBe(1);
+    expect(await (await db()).$count(accounts)).toBe(1);
   });
 });
 
